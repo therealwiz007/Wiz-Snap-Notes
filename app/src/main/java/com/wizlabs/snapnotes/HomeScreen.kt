@@ -1,4 +1,4 @@
-package com.wizlabs.snapnotes
+﻿package com.wizlabs.snapnotes
 
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.VisibilityThreshold
@@ -34,17 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MailOutline
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -333,20 +322,20 @@ private fun VisitCard(v: Visit, terms: List<String>, index: Int, onClick: () -> 
                             .padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.PhotoLibrary, null, tint = WizNavy, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Filled.PhotoLibrary, null, tint = WizOnAccent, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("${v.size}", color = WizNavy, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text("${v.size}", color = WizOnAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (n.driveId != null && n.driveId != "-" && DriveBackup.email != null) {
                     Box(
-                        Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp).clip(CircleShape).background(WizGlass),
+                        Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp).clip(CircleShape).background(CamGlass),
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.Filled.CloudDone, "Backed up to Google Drive", tint = WizGood, modifier = Modifier.size(15.dp)) }
                 }
                 if (n.emails.isNotEmpty()) {
                     Box(
-                        Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).clip(CircleShape).background(WizGlass),
+                        Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).clip(CircleShape).background(CamGlass),
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.Filled.MailOutline, "Has recipients", tint = WizAccent, modifier = Modifier.size(15.dp)) }
                 }
@@ -367,7 +356,7 @@ private fun VisitCard(v: Visit, terms: List<String>, index: Int, onClick: () -> 
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    listOfNotNull(v.notes.firstNotNullOfOrNull { it.place }, Timeline.time(v.latestMs)).joinToString(" · "),
+                    listOfNotNull(v.notes.firstNotNullOfOrNull { it.place }, Timeline.time(v.latestMs)).joinToString(" Â· "),
                     color = WizAccent.copy(alpha = .8f), style = MaterialTheme.typography.labelSmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
@@ -383,7 +372,7 @@ fun highlight(text: String, terms: List<String>): AnnotatedString {
     return buildAnnotatedString {
         append(text)
         ranges.forEach {
-            addStyle(SpanStyle(color = WizNavy, background = WizAccent, fontWeight = FontWeight.Bold), it.first, it.last + 1)
+            addStyle(SpanStyle(color = WizOnAccent, background = WizAccent, fontWeight = FontWeight.Bold), it.first, it.last + 1)
         }
     }
 }
@@ -423,7 +412,7 @@ private fun SnapButton(pulse: Boolean, onClick: () -> Unit, modifier: Modifier) 
             onClick = onClick,
             shape = RoundedCornerShape(50),
             color = WizAccent,
-            contentColor = WizNavy,
+            contentColor = WizOnAccent,
             shadowElevation = 10.dp,
             interactionSource = interaction,
             modifier = Modifier.pressScale(interaction, 0.92f)
@@ -436,3 +425,5 @@ private fun SnapButton(pulse: Boolean, onClick: () -> Unit, modifier: Modifier) 
         }
     }
 }
+
+

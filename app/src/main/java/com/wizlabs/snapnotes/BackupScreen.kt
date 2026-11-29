@@ -1,4 +1,4 @@
-package com.wizlabs.snapnotes
+﻿package com.wizlabs.snapnotes
 
 import android.content.Intent
 import android.net.Uri
@@ -25,16 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -142,12 +132,12 @@ fun BackupScreen(onBack: () -> Unit) {
                     onClick = { connect() },
                     enabled = !connecting,
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizNavy),
+                    colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizOnAccent),
                     modifier = Modifier.fillMaxWidth().height(54.dp)
                 ) {
                     Icon(Icons.Filled.Cloud, null)
                     Spacer(Modifier.width(10.dp))
-                    Text(if (connecting) "Opening Google…" else "Sign in with Google", fontWeight = FontWeight.Bold)
+                    Text(if (connecting) "Opening Googleâ€¦" else "Sign in with Google", fontWeight = FontWeight.Bold)
                 }
             } else {
                 SectionTitle("Backup", Icons.Filled.CloudSync)
@@ -171,7 +161,7 @@ fun BackupScreen(onBack: () -> Unit) {
                         enabled = status !is DriveBackup.Status.Uploading && (pending > 0 || status is DriveBackup.Status.NeedsSignIn),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = WizAccent, contentColor = WizNavy,
+                            containerColor = WizAccent, contentColor = WizOnAccent,
                             disabledContainerColor = WizPanelHi, disabledContentColor = WizMuted
                         ),
                         modifier = Modifier.weight(1f).height(52.dp)
@@ -288,3 +278,4 @@ private fun InfoRow(icon: ImageVector, text: String) {
         Text(text, color = WizText, style = MaterialTheme.typography.bodyMedium)
     }
 }
+

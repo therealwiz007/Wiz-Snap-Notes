@@ -8,8 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
@@ -55,66 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// ---- Brand palette ---------------------------------------------------------------------------
-val WizNavy = Color(0xFF0B0D10)      // app background (Wiz black)
-val WizBar = Color(0xFF07080A)       // deepest surface (camera chrome)
-val WizPanel = Color(0xFF14171C)     // cards
-val WizPanelHi = Color(0xFF1F242C)   // raised card / pressed
-val WizLine = Color(0x1FFFFFFF)      // hairlines
-val WizAccent = Color(0xFFFFC400)    // Wiz yellow, primary accent
-val WizAccentDeep = Color(0xFFE0A800)
-val WizText = Color(0xFFF4F5F7)
-val WizMuted = Color(0xFF8B93A1)
-val WizGood = Color(0xFF2BD97C)
-val WizWarn = Color(0xFFFF9F1C)
-val WizBad = Color(0xFFFF5A4E)
-val WizGlass = Color(0x990B0D10)     // translucent control background over the preview
-
-private val WizColors = darkColorScheme(
-    primary = WizAccent,
-    onPrimary = WizNavy,
-    primaryContainer = WizAccentDeep,
-    onPrimaryContainer = Color.White,
-    secondary = WizAccent,
-    background = WizNavy,
-    onBackground = WizText,
-    surface = WizPanel,
-    onSurface = WizText,
-    surfaceVariant = WizPanelHi,
-    onSurfaceVariant = WizMuted,
-    surfaceContainer = WizPanel,
-    surfaceContainerHigh = WizPanelHi,
-    surfaceContainerLow = WizNavy,
-    outline = WizLine,
-    error = WizBad
-)
-
-private val WizType = Typography(
-    displaySmall = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, lineHeight = 40.sp),
-    headlineSmall = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
-)
-
-private val WizShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
-)
-
-@Composable
-fun WizTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = WizColors, typography = WizType, shapes = WizShapes, content = content)
-}
-
 /** Light "tick" used on every toggle so the app feels responsive. */
 @Composable
 fun rememberTick(): () -> Unit {
@@ -135,15 +73,19 @@ fun GlassIconButton(
     enabled: Boolean = true,
     size: Dp = 42.dp,
     iconSize: Dp = 22.dp,
-    badge: String? = null
+    badge: String? = null,
+    overCamera: Boolean = false
 ) {
     val tick = rememberTick()
-    val bg by animateColorAsState(if (active) WizAccent else WizGlass, tween(180), label = "glassBg")
+    // Over the camera preview: neutral glass in both themes. Elsewhere: a quiet surface button.
+    val idleBg = if (overCamera) CamGlass else WizPanel
+    val idleFg = if (overCamera) Color.White else WizText
+    val bg by animateColorAsState(if (active) (if (overCamera) CamAccent else WizAccent) else idleBg, tween(180), label = "glassBg")
     val fg by animateColorAsState(
         when {
-            !enabled -> Color.White.copy(alpha = .35f)
-            active -> WizNavy
-            else -> Color.White
+            !enabled -> idleFg.copy(alpha = .35f)
+            active -> if (overCamera) CamOnAccent else WizOnAccent
+            else -> idleFg
         },
         tween(180), label = "glassFg"
     )
@@ -154,7 +96,7 @@ fun GlassIconButton(
         shape = CircleShape,
         color = bg,
         contentColor = fg,
-        border = if (active) null else BorderStroke(1.dp, Color.White.copy(alpha = .10f)),
+        border = if (active) null else BorderStroke(1.dp, if (overCamera) Color.White.copy(alpha = .10f) else WizLine),
         interactionSource = interaction,
         modifier = modifier.pressScale(interaction).size(size)
     ) {
@@ -163,7 +105,7 @@ fun GlassIconButton(
             if (badge != null) {
                 Text(
                     badge,
-                    color = if (active) WizNavy else WizAccent,
+                    color = if (active) WizOnAccent else WizAccent,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 4.dp)
@@ -185,8 +127,8 @@ fun GlassPill(
 ) {
     val tick = rememberTick()
     val interaction = remember { MutableInteractionSource() }
-    val bg by animateColorAsState(if (active) WizAccent else WizGlass, tween(180), label = "pillBg")
-    val fg by animateColorAsState(if (active) WizNavy else Color.White, tween(180), label = "pillFg")
+    val bg by animateColorAsState(if (active) CamAccent else CamGlass, tween(180), label = "pillBg")
+    val fg by animateColorAsState(if (active) CamOnAccent else Color.White, tween(180), label = "pillFg")
     Surface(
         onClick = { tick(); onClick() },
         shape = RoundedCornerShape(50),
@@ -294,7 +236,7 @@ fun SwitchRow(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = WizNavy,
+                checkedThumbColor = WizOnAccent,
                 checkedTrackColor = WizAccent,
                 uncheckedThumbColor = WizMuted,
                 uncheckedTrackColor = WizPanelHi,
@@ -342,7 +284,7 @@ fun <T> ChipRow(options: List<Pair<String, T>>, selected: T, onSelect: (T) -> Un
 fun PillChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val tick = rememberTick()
     val bg by animateColorAsState(if (selected) WizAccent else WizPanelHi, tween(160), label = "chipBg")
-    val fg by animateColorAsState(if (selected) WizNavy else WizText, tween(160), label = "chipFg")
+    val fg by animateColorAsState(if (selected) WizOnAccent else WizText, tween(160), label = "chipFg")
     val interaction = remember { MutableInteractionSource() }
     // Selection pops a check in with a little overshoot.
     val check by animateFloatAsState(

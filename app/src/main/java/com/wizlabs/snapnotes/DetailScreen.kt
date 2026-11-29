@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class)
+﻿@file:OptIn(ExperimentalLayoutApi::class)
 
 package com.wizlabs.snapnotes
 
@@ -30,13 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudQueue
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,9 +62,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.IconButton
 
 /** One visit: the header once, then every snap under it in the order they were taken. */
@@ -97,7 +87,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             Spacer(Modifier.width(12.dp))
             Text(
                 first?.let {
-                    val count = if (list.size > 1) " · ${list.size} snaps" else ""
+                    val count = if (list.size > 1) " Â· ${list.size} snaps" else ""
                     Stamp.timeLabel(it.createdMs) + count
                 } ?: "",
                 color = WizMuted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1
@@ -158,7 +148,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
                 if (multi) {
                     Row(Modifier.fillMaxWidth().padding(start = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("SNAP ${i + 1}/${list.size}", color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        Text("  ·  ${Timeline.time(n.createdMs)}", color = WizMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                        Text("  Â·  ${Timeline.time(n.createdMs)}", color = WizMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                         IconButton(onClick = { confirmDelete = listOf(n) }) {
                             Icon(Icons.Filled.DeleteOutline, "Delete snap ${i + 1}", tint = WizMuted, modifier = Modifier.size(20.dp))
                         }
@@ -208,7 +198,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             }
             Button(
                 onClick = { Mailer.mail(context, list) },
-                colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizNavy),
+                colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizOnAccent),
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
                 modifier = Modifier.weight(1.3f).height(54.dp)
@@ -302,3 +292,4 @@ private fun ZoomImage(n: Note) {
         } ?: CircularProgressIndicator(color = WizAccent, modifier = Modifier.align(Alignment.Center))
     }
 }
+

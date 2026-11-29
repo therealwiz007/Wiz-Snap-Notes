@@ -12,10 +12,10 @@ android {
         applicationId = "com.wizlabs.snapnotes"
         minSdk = 29
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.1"
-        // Ship only English resources (drops dozens of unused library translations).
-        resourceConfigurations += listOf("en")
+        versionCode = 6
+        versionName = "2.0.0"
+        // Ship only the 12 app languages (drops dozens of unused library translations).
+        resourceConfigurations += listOf("en", "hi", "es", "pt-rBR", "in", "ar", "ru", "tr", "vi", "fr", "de", "bn")
     }
 
     buildTypes {
@@ -23,6 +23,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // CI signs with the KEYSTORE_* secrets (Snap Notes keeps its registered upload key).
+            // Local builds without them stay unsigned; the common-key file is never read or copied here.
             val ks = System.getenv("KEYSTORE_FILE")
             if (!ks.isNullOrBlank()) {
                 signingConfig = signingConfigs.create("release") {
@@ -40,7 +42,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -53,7 +56,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Pulled in transitively at an old version by CameraX; Play flags that as outdated.
@@ -70,6 +72,10 @@ dependencies {
 
     // Google sign-in for the optional Drive backup (drive.file scope only).
     implementation("com.google.android.gms:play-services-auth:21.4.0")
+
+    // Play in-app updates + review for the shared wiz-update popup (flexible, never blocks).
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:review:2.0.2")
 
     testImplementation("junit:junit:4.13.2")
 }

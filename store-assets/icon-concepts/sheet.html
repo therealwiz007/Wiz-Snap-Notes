@@ -1,0 +1,9 @@
+<html><body style="margin:0;background:#888;font:12px sans-serif;display:flex;gap:20px;padding:20px">
+<script>
+for (const n of ['concept-A-pinned-photo','concept-B-note-tab','concept-C-stacked-cards']) {
+ document.write(`<div style="background:#eee;padding:10px"><div>${n}</div>`);
+ for (const [bg,s] of [['#fff',192],['#fff',48],['#111',48]])
+   document.write(`<div style="background:${bg};padding:8px;margin:6px 0"><div style="width:${s}px;height:${s}px;border-radius:50%;overflow:hidden"><img src="${n}.svg" width="${s}" height="${s}"></div></div>`);
+ document.write('</div>');
+}
+</script></body></html>

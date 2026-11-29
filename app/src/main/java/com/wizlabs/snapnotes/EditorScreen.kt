@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class)
+﻿@file:OptIn(ExperimentalLayoutApi::class)
 
 package com.wizlabs.snapnotes
 
@@ -40,13 +40,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -93,9 +86,6 @@ import java.io.File
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -248,7 +238,7 @@ fun EditorScreen(
                 GlassIconButton(Icons.Filled.Close, "Discard", { confirmDiscard = true })
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(if (visit != null) "Snap $seq · ${visit.header}" else "Write the note", color = WizText, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(if (visit != null) "Snap $seq Â· ${visit.header}" else "Write the note", color = WizText, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                     Text(Stamp.timeLabel(timeMs), color = WizMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -301,7 +291,7 @@ fun EditorScreen(
                     readOnly = visit != null,
                     trailingIcon = if (visit != null) {{ Icon(Icons.Filled.Lock, "Locked for this visit", tint = WizMuted) }} else null,
                     onValueChange = { header = it.take(90).replace("\n", " "); headerError = false },
-                    placeholder = { Text("e.g. Site name · Room 2", color = WizMuted) },
+                    placeholder = { Text("e.g. Site name Â· Room 2", color = WizMuted) },
                     singleLine = true,
                     isError = headerError,
                     supportingText = if (headerError) {{ Text("Header is required. It goes on top of the photo.") }} else null,
@@ -327,7 +317,7 @@ fun EditorScreen(
                     FieldLabel("NOTES", hint = "printed at the bottom", modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         val t = body.text
-                        val add = if (t.isEmpty() || t.endsWith("\n")) "• " else "\n• "
+                        val add = if (t.isEmpty() || t.endsWith("\n")) "â€¢ " else "\nâ€¢ "
                         val nt = t + add
                         body = TextFieldValue(nt, TextRange(nt.length))
                     }) {
@@ -339,7 +329,7 @@ fun EditorScreen(
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    placeholder = { Text(if (visit != null) "What is this snap about? e.g. second issue, crack near the door…" else "Points to remember: leak near the pump, reading 4,200, call the owner…", color = WizMuted) },
+                    placeholder = { Text(if (visit != null) "What is this snap about? e.g. second issue, crack near the doorâ€¦" else "Points to remember: leak near the pump, reading 4,200, call the ownerâ€¦", color = WizMuted) },
                     minLines = 4,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     colors = wizFieldColors(),
@@ -419,7 +409,7 @@ fun EditorScreen(
                 Button(
                     onClick = { save(SaveAction.MAIL) },
                     enabled = !saving,
-                    colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizNavy),
+                    colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizOnAccent),
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
                     modifier = Modifier.weight(1.3f).height(54.dp)
@@ -470,9 +460,9 @@ private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: St
             onChange = onChange,
             hint = when {
                 !on -> note ?: "Print place and GPS on this visit's photos"
-                locating -> "Finding location…"
+                locating -> "Finding locationâ€¦"
                 spot != null -> Stamp.locationLabel(spot)
-                else -> note ?: "Waiting for location…"
+                else -> note ?: "Waiting for locationâ€¦"
             },
             icon = Icons.Filled.LocationOn
         )
@@ -482,12 +472,12 @@ private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: St
 @Composable
 private fun SavedBurst() {
     val s = remember { Animatable(0.3f) }
-    LaunchedEffect(Unit) { s.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 700f)) /* one-shot, ≈400 ms */ }
+    LaunchedEffect(Unit) { s.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 700f)) /* one-shot, â‰ˆ400 ms */ }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(92.dp).graphicsLayer { scaleX = s.value; scaleY = s.value }.clip(CircleShape).background(WizAccent),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.Check, "Saved", tint = WizNavy, modifier = Modifier.size(52.dp)) }
+        ) { Icon(Icons.Filled.Check, "Saved", tint = WizOnAccent, modifier = Modifier.size(52.dp)) }
         Spacer(Modifier.height(16.dp))
         Text("Saved to gallery", color = WizText, style = MaterialTheme.typography.titleMedium)
     }
@@ -498,7 +488,7 @@ fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = 
     Row(modifier.padding(start = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         if (required) Text("  *", color = WizAccent, style = MaterialTheme.typography.labelMedium)
-        if (hint != null) Text("  ·  $hint", color = WizMuted, style = MaterialTheme.typography.labelSmall)
+        if (hint != null) Text("  Â·  $hint", color = WizMuted, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -531,3 +521,4 @@ fun wizFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = WizPanel,
     errorContainerColor = WizPanel
 )
+
