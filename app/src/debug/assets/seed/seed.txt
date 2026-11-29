@@ -1,0 +1,9 @@
+﻿# file|header|notes|daysAgo|hour|lat|lng|place|emails   (consecutive lines with the same header = one visit)
+market.png|Spice market stall|• Saffron and cardamom, good price\n• Come back for gifts|365|11||||
+trip.png|Sunset at the pier|• Best light around 6 pm\n• Ice cream stand on the left|9|18||||
+site1.png|Block C · site visit|• Slab poured, formwork removed on level 2\n• Rebar spacing looks fine|3|10|12.9716|77.6412|Indiranagar, Bengaluru|site@example.com
+site2.png|Block C · site visit|• Crack near the east wall, about 30 cm\n• Photo for the engineer|3|11|12.9716|77.6412|Indiranagar, Bengaluru|site@example.com
+site3.png|Block C · site visit|• Windows fitted on the north side\n• Door frame still missing|3|12|12.9716|77.6412|Indiranagar, Bengaluru|site@example.com
+sofa.png|Sofa shop · Aisle 6|• Teal 3-seater, $480\n• Ask about delivery before Friday|1|17||||
+parking.png|P3 · Row D|• Level 3, next to the lift\n• Ticket is in the glove box|0|8||||
+cafe.png|Cafe on Main St · Table 4|• Flat white and almond croissant\n• Wi-Fi works, quiet until 11|0|9||||

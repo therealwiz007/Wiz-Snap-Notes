@@ -18,8 +18,8 @@ import java.util.Locale
  * the small live preview look identical.
  */
 object Stamp {
-    private const val BAND = 0xC70B0D10.toInt()      // Wiz black, ~78% opaque
-    private const val YELLOW = 0xFFFFC400.toInt()
+    private const val BAND = 0xC70F141B.toInt()      // night slate, ~78% opaque
+    private const val ACCENT = 0xFFFB923C.toInt()   // tangerine
     private const val WHITE = 0xFFF4F5F7.toInt()
     private const val MUTED = 0xFFB4BAC4.toInt()
 
@@ -50,7 +50,7 @@ object Stamp {
             color = WHITE; typeface = bold; textSize = 4.6f * u
         }
         val metaPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = YELLOW; typeface = bold; textSize = 2.8f * u; letterSpacing = 0.02f
+            color = ACCENT; typeface = bold; textSize = 2.8f * u; letterSpacing = 0.02f
         }
         val brandPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = MUTED; typeface = bold; textSize = 2.3f * u; letterSpacing = 0.12f
@@ -68,7 +68,7 @@ object Stamp {
 
         fill.color = BAND
         canvas.drawRect(0f, 0f, w.toFloat(), topH, fill)
-        fill.color = YELLOW
+        fill.color = ACCENT
         canvas.drawRoundRect(RectF(pad, pad, pad + 0.8f * u, topH - pad * 0.85f), 0.4f * u, 0.4f * u, fill)
 
         canvas.save()
@@ -89,7 +89,7 @@ object Stamp {
         val notes = body.trim()
         if (notes.isEmpty()) return
         val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = YELLOW; typeface = bold; textSize = 2.4f * u; letterSpacing = 0.14f
+            color = ACCENT; typeface = bold; textSize = 2.4f * u; letterSpacing = 0.14f
         }
         val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = WHITE; textSize = 3.4f * u }
         val bodyWidth = (w - pad * 2).toInt().coerceAtLeast(1)
@@ -103,7 +103,7 @@ object Stamp {
 
         fill.color = BAND
         canvas.drawRect(0f, top, w.toFloat(), h.toFloat(), fill)
-        fill.color = YELLOW
+        fill.color = ACCENT
         canvas.drawRect(0f, top, w.toFloat(), top + 0.45f * u, fill)
         canvas.drawText("NOTES", pad, top + pad - labelPaint.ascent(), labelPaint)
         canvas.save()

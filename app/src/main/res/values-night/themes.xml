@@ -1,0 +1,8 @@
+<resources>
+    <color name="splash_bg">#0F141B</color>
+    <color name="window_bg">#0F141B</color>
+
+    <style name="Theme.WizSnapNotes" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+    </style>
+</resources>

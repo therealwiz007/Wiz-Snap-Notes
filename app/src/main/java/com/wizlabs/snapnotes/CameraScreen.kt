@@ -35,12 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.FlashAuto
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +43,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,6 +80,17 @@ private val flashModes = intArrayOf(ImageCapture.FLASH_MODE_OFF, ImageCapture.FL
 @Composable
 fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: String? = null) {
     val context = LocalContext.current
+    // The camera stays neutral black in both themes: light status/navigation icons while it is open.
+    val camView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) {
+        var ctx = camView.context
+        while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+        val win = (ctx as? android.app.Activity)?.window
+        val c = win?.let { androidx.core.view.WindowInsetsControllerCompat(it, camView) }
+        val prevS = c?.isAppearanceLightStatusBars; val prevN = c?.isAppearanceLightNavigationBars
+        c?.isAppearanceLightStatusBars = false; c?.isAppearanceLightNavigationBars = false
+        onDispose { if (prevS != null) c.isAppearanceLightStatusBars = prevS; if (prevN != null) c.isAppearanceLightNavigationBars = prevN }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
@@ -139,7 +148,7 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = "Camera unavailable"
+            error = context.getString(R.string.cam_unavailable)
         }
     }
     LaunchedEffect(flash, imageCapture) { imageCapture?.flashMode = flashModes[flash] }
@@ -159,31 +168,31 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
             try {
                 onCaptured(PhotoPipeline.capture(context, ic))
             } catch (e: Exception) {
-                error = "Could not take the photo. Try again."
+                error = context.getString(R.string.cam_fail)
             } finally {
                 busy = false
             }
         }
     }
 
-    Box(Modifier.fillMaxSize().background(WizBar)) {
-        Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(CamBlack)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
             // Top bar
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack, overCamera = true)
                 Text(
-                    visitLabel ?: "NEW SNAP", color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    (visitLabel ?: stringResource(R.string.cam_new)).uppercase(java.util.Locale.getDefault()), color = CamAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                 )
                 GlassIconButton(
                     when (flash) { 1 -> Icons.Filled.FlashAuto; 2 -> Icons.Filled.FlashOn; else -> Icons.Filled.FlashOff },
-                    "Flash", { flash = (flash + 1) % 3 }, active = flash != 0,
-                    enabled = lens == CameraSelector.LENS_FACING_BACK
+                    stringResource(R.string.cam_flash), { flash = (flash + 1) % 3 }, active = flash != 0,
+                    enabled = lens == CameraSelector.LENS_FACING_BACK, overCamera = true
                 )
             }
 
@@ -198,7 +207,7 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
                         .padding(horizontal = 10.dp)
                         .aspectRatio(3f / 4f, matchHeightConstraintsFirst = false)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(WizNavy)
+                        .background(CamBlack)
                 ) {
                     if (granted) {
                         AndroidView(
@@ -227,12 +236,12 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
                             val a = Math.toRadians(i * 60.0 + v * 40.0)
                             val p1 = Offset(c.x + cos(a).toFloat() * hole, c.y + sin(a).toFloat() * hole)
                             val p2 = Offset(c.x + cos(a + 1.2).toFloat() * big, c.y + sin(a + 1.2).toFloat() * big)
-                            drawLine(WizAccent.copy(alpha = 0.55f * v), p1, p2, strokeWidth = 3f)
+                            drawLine(CamAccent.copy(alpha = 0.55f * v), p1, p2, strokeWidth = 3f)
                         }
                     }
                     error?.let {
                         Surface(
-                            color = WizGlass, shape = RoundedCornerShape(50),
+                            color = CamGlass, shape = RoundedCornerShape(50),
                             modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp)
                         ) { Text(it, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) }
                     }
@@ -249,12 +258,12 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
                 ShutterButton(enabled = imageCapture != null && !busy, busy = busy, onClick = ::shoot)
                 if (hasFront) {
                     GlassIconButton(
-                        Icons.Filled.FlipCameraAndroid, "Switch camera",
+                        Icons.Filled.FlipCameraAndroid, stringResource(R.string.cam_flip),
                         {
                             lens = if (lens == CameraSelector.LENS_FACING_BACK) CameraSelector.LENS_FACING_FRONT
                             else CameraSelector.LENS_FACING_BACK
                         },
-                        size = 52.dp
+                        size = 52.dp, overCamera = true
                     )
                 } else Spacer(Modifier.size(52.dp))
             }
@@ -270,12 +279,12 @@ private fun HeaderGuide(modifier: Modifier) {
             .fillMaxWidth()
             .padding(10.dp)
             .height(46.dp)
-            .border(BorderStroke(1.dp, WizAccent.copy(alpha = .45f)), RoundedCornerShape(12.dp)),
+            .border(BorderStroke(1.dp, CamAccent.copy(alpha = .45f)), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
-            "HEADER GOES HERE",
-            color = WizAccent.copy(alpha = .75f),
+            stringResource(R.string.cam_guide).uppercase(java.util.Locale.getDefault()),
+            color = CamAccent.copy(alpha = .75f),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(start = 14.dp)
         )
@@ -285,12 +294,12 @@ private fun HeaderGuide(modifier: Modifier) {
 @Composable
 private fun PermissionAsk(modifier: Modifier, onAsk: () -> Unit) {
     Column(modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Camera access needed", color = WizText, style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.cam_perm_title), color = Color.White, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text("Snap Notes uses the camera only to take your photo notes.", color = WizMuted)
+        Text(stringResource(R.string.cam_perm_text), color = CamMuted)
         Spacer(Modifier.height(18.dp))
-        Button(onClick = onAsk, colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizNavy)) {
-            Text("Allow camera")
+        Button(onClick = onAsk, colors = ButtonDefaults.buttonColors(containerColor = CamAccent, contentColor = CamOnAccent)) {
+            Text(stringResource(R.string.cam_allow))
         }
     }
 }
@@ -307,8 +316,11 @@ private fun ShutterButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit) 
         border = BorderStroke(4.dp, Color.White),
         modifier = Modifier.pressScale(interaction, 0.88f).size(80.dp)
     ) {
-        Box(Modifier.padding(8.dp).clip(CircleShape).background(if (enabled || busy) WizAccent else WizMuted), contentAlignment = Alignment.Center) {
-            if (busy) CircularProgressIndicator(color = WizNavy, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+        Box(Modifier.padding(8.dp).clip(CircleShape).background(if (enabled || busy) CamAccent else CamMuted), contentAlignment = Alignment.Center) {
+            if (busy) CircularProgressIndicator(color = CamOnAccent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
         }
     }
 }
+
+
+

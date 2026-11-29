@@ -95,12 +95,12 @@ object DriveBackup {
         onAuthorized(context, r)
         true
     } catch (e: ApiException) {
-        if (e.statusCode != CommonStatusCodes.CANCELED) status = Status.Failed(explain(e))
+        if (e.statusCode != CommonStatusCodes.CANCELED) status = Status.Failed(explain(context, e))
         false
     }
 
     fun onAuthorized(context: Context, r: AuthorizationResult) {
-        val account = r.toGoogleSignInAccount()?.email ?: email ?: "Google account"
+        val account = r.toGoogleSignInAccount()?.email ?: email ?: context.getString(R.string.drv_account)
         if (email != null && !email.equals(account, ignoreCase = true)) {
             // Different account: its Drive has none of the photos yet.
             NoteStore.get(context).clearDriveIds()
@@ -193,9 +193,9 @@ object DriveBackup {
             }
             status = Status.Idle
         } catch (e: IOException) {
-            status = if (networkOk(context)) Status.Failed(e.message ?: "Upload failed. Will retry.") else Status.Waiting
+            status = if (networkOk(context)) Status.Failed(e.message ?: context.getString(R.string.drv_retry)) else Status.Waiting
         } catch (e: HttpError) {
-            status = Status.Failed(e.friendly())
+            status = Status.Failed(e.friendly(context))
         }
     }
 
@@ -203,9 +203,9 @@ object DriveBackup {
         val r = Identity.getAuthorizationClient(context).authorize(request(email)).await()
         if (r.hasResolution()) { status = Status.NeedsSignIn; null } else r.accessToken
     } catch (e: ApiException) {
-        status = Status.Failed(explain(e)); null
+        status = Status.Failed(explain(context, e)); null
     } catch (e: Exception) {
-        status = Status.Failed(e.message ?: "Google sign-in failed"); null
+        status = Status.Failed(e.message ?: context.getString(R.string.drv_signin_failed)); null
     }
 
     private suspend fun clearToken(context: Context, token: String) {
@@ -304,18 +304,18 @@ object DriveBackup {
     }
 
     private class HttpError(val code: Int, val body: String) : Exception("HTTP $code") {
-        fun friendly(): String = when (code) {
-            403 -> if (body.contains("storageQuota", true)) "Google Drive is full" else "Google Drive refused the upload"
-            in 500..599 -> "Google Drive is busy. Will retry."
-            else -> "Upload failed (HTTP $code)"
+        fun friendly(context: Context): String = when (code) {
+            403 -> context.getString(if (body.contains("storageQuota", true)) R.string.drv_full else R.string.drv_refused)
+            in 500..599 -> context.getString(R.string.drv_busy)
+            else -> context.getString(R.string.drv_failed, code)
         }
     }
 
-    private fun explain(e: ApiException): String = when (e.statusCode) {
+    private fun explain(context: Context, e: ApiException): String = when (e.statusCode) {
         CommonStatusCodes.DEVELOPER_ERROR, CommonStatusCodes.INTERNAL_ERROR ->
-            "Google sign-in is not set up for this app build (${e.statusCode})"
-        CommonStatusCodes.NETWORK_ERROR -> "No internet connection"
-        else -> "Google sign-in failed (${e.statusCode})"
+            context.getString(R.string.drv_notset, e.statusCode)
+        CommonStatusCodes.NETWORK_ERROR -> context.getString(R.string.drv_nonet)
+        else -> context.getString(R.string.drv_signin_failed_code, e.statusCode)
     }
 
     // ---- Network ---------------------------------------------------------------------------

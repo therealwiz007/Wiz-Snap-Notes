@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_snap"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_snap"
+        android:shortcutShortLabel="@string/shortcut_short"
+        android:shortcutLongLabel="@string/shortcut_long">
+        <intent
+            android:action="com.wizlabs.snapnotes.action.SNAP"
+            android:targetPackage="com.wizlabs.snapnotes"
+            android:targetClass="com.wizlabs.snapnotes.MainActivity" />
+    </shortcut>
+</shortcuts>
