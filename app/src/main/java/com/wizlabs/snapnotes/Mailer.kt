@@ -19,11 +19,11 @@ object Mailer {
         FileProvider.getUriForFile(context, context.packageName + ".files", File(note.file))
 
     /** One email body for a visit: header, time, place + map link, then every snap's notes. */
-    fun body(notes: List<Note>): String = buildString {
+    fun body(context: Context, notes: List<Note>): String = buildString {
         val first = notes.first()
         append(first.header).append('\n')
         append(Stamp.timeLabel(first.createdMs))
-        if (notes.size > 1) append(" · ").append(notes.size).append(" photos")
+        if (notes.size > 1) append(" · ").append(context.getString(R.string.mail_photos, notes.size))
         append('\n')
         notes.firstOrNull { it.hasLocation }?.let { n ->
             append(Stamp.locationLabel(Spot(n.lat!!, n.lng!!, n.place))).append('\n')
@@ -34,12 +34,12 @@ object Mailer {
             if (first.body.isNotBlank()) append(first.body.trim()).append("\n\n")
         } else {
             notes.forEachIndexed { i, n ->
-                append("Photo ").append(i + 1).append(" · ").append(Timeline.time(n.createdMs)).append('\n')
+                append(context.getString(R.string.mail_photo, i + 1)).append(" · ").append(Timeline.time(n.createdMs)).append('\n')
                 if (n.body.isNotBlank()) append(n.body.trim()).append('\n')
                 append('\n')
             }
         }
-        append("Sent with Wiz Snap Notes")
+        append(context.getString(R.string.mail_sent_with))
     }
 
     private fun sendIntent(context: Context, notes: List<Note>): Intent {
@@ -48,7 +48,7 @@ object Mailer {
         return Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
             type = "image/jpeg"
             putExtra(Intent.EXTRA_SUBJECT, first.header)
-            putExtra(Intent.EXTRA_TEXT, body(notes))
+            putExtra(Intent.EXTRA_TEXT, body(context, notes))
             if (uris.size > 1) putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             else putExtra(Intent.EXTRA_STREAM, uris.first())
             clipData = ClipData.newRawUri(first.header, uris.first()).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
@@ -68,10 +68,10 @@ object Mailer {
             if (gmail != null) {
                 context.startActivity(gmail)
             } else {
-                context.startActivity(Intent.createChooser(base, "Send mail with").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                context.startActivity(Intent.createChooser(base, context.getString(R.string.mail_chooser)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             }
         } catch (e: Exception) {
-            Toast.makeText(context, "No mail app found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.mail_none), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -94,6 +94,6 @@ object Mailer {
     /** WhatsApp, Drive and the rest: a normal share sheet. */
     fun share(context: Context, notes: List<Note>) {
         if (notes.isEmpty()) return
-        runCatching { context.startActivity(Intent.createChooser(sendIntent(context, notes), "Share photo note")) }
+        runCatching { context.startActivity(Intent.createChooser(sendIntent(context, notes), context.getString(R.string.share_chooser))) }
     }
 }

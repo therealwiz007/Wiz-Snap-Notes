@@ -1,4 +1,4 @@
-﻿package com.wizlabs.snapnotes
+package com.wizlabs.snapnotes
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -43,6 +43,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,6 +80,17 @@ private val flashModes = intArrayOf(ImageCapture.FLASH_MODE_OFF, ImageCapture.FL
 @Composable
 fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: String? = null) {
     val context = LocalContext.current
+    // The camera stays neutral black in both themes: light status/navigation icons while it is open.
+    val camView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) {
+        var ctx = camView.context
+        while (ctx is android.content.ContextWrapper && ctx !is android.app.Activity) ctx = ctx.baseContext
+        val win = (ctx as? android.app.Activity)?.window
+        val c = win?.let { androidx.core.view.WindowInsetsControllerCompat(it, camView) }
+        val prevS = c?.isAppearanceLightStatusBars; val prevN = c?.isAppearanceLightNavigationBars
+        c?.isAppearanceLightStatusBars = false; c?.isAppearanceLightNavigationBars = false
+        onDispose { if (prevS != null) c.isAppearanceLightStatusBars = prevS; if (prevN != null) c.isAppearanceLightNavigationBars = prevN }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
@@ -133,7 +148,7 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = "Camera unavailable"
+            error = context.getString(R.string.cam_unavailable)
         }
     }
     LaunchedEffect(flash, imageCapture) { imageCapture?.flashMode = flashModes[flash] }
@@ -153,7 +168,7 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
             try {
                 onCaptured(PhotoPipeline.capture(context, ic))
             } catch (e: Exception) {
-                error = "Could not take the photo. Try again."
+                error = context.getString(R.string.cam_fail)
             } finally {
                 busy = false
             }
@@ -161,22 +176,22 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
     }
 
     Box(Modifier.fillMaxSize().background(CamBlack)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
             // Top bar
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, overCamera = true)
+                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack, overCamera = true)
                 Text(
-                    visitLabel ?: "NEW SNAP", color = CamAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    (visitLabel ?: stringResource(R.string.cam_new)).uppercase(java.util.Locale.getDefault()), color = CamAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                 )
                 GlassIconButton(
                     when (flash) { 1 -> Icons.Filled.FlashAuto; 2 -> Icons.Filled.FlashOn; else -> Icons.Filled.FlashOff },
-                    "Flash", { flash = (flash + 1) % 3 }, active = flash != 0,
+                    stringResource(R.string.cam_flash), { flash = (flash + 1) % 3 }, active = flash != 0,
                     enabled = lens == CameraSelector.LENS_FACING_BACK, overCamera = true
                 )
             }
@@ -243,7 +258,7 @@ fun CameraScreen(onBack: () -> Unit, onCaptured: (File) -> Unit, visitLabel: Str
                 ShutterButton(enabled = imageCapture != null && !busy, busy = busy, onClick = ::shoot)
                 if (hasFront) {
                     GlassIconButton(
-                        Icons.Filled.FlipCameraAndroid, "Switch camera",
+                        Icons.Filled.FlipCameraAndroid, stringResource(R.string.cam_flip),
                         {
                             lens = if (lens == CameraSelector.LENS_FACING_BACK) CameraSelector.LENS_FACING_FRONT
                             else CameraSelector.LENS_FACING_BACK
@@ -268,7 +283,7 @@ private fun HeaderGuide(modifier: Modifier) {
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
-            "HEADER GOES HERE",
+            stringResource(R.string.cam_guide).uppercase(java.util.Locale.getDefault()),
             color = CamAccent.copy(alpha = .75f),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(start = 14.dp)
@@ -279,12 +294,12 @@ private fun HeaderGuide(modifier: Modifier) {
 @Composable
 private fun PermissionAsk(modifier: Modifier, onAsk: () -> Unit) {
     Column(modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Camera access needed", color = Color.White, style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.cam_perm_title), color = Color.White, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text("Snap Notes uses the camera only to take your photo notes.", color = CamMuted)
+        Text(stringResource(R.string.cam_perm_text), color = CamMuted)
         Spacer(Modifier.height(18.dp))
         Button(onClick = onAsk, colors = ButtonDefaults.buttonColors(containerColor = CamAccent, contentColor = CamOnAccent)) {
-            Text("Allow camera")
+            Text(stringResource(R.string.cam_allow))
         }
     }
 }

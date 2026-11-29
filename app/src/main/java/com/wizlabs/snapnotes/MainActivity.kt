@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +24,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,19 +69,44 @@ sealed interface Screen {
     data object Backup : Screen { override val depth = 1 }
 }
 
+const val EXTRA_OPEN_CAMERA = "open_camera"
+const val ACTION_SNAP = "com.wizlabs.snapnotes.action.SNAP"
+
 class MainActivity : ComponentActivity() {
+    private var update: com.wizlabs.update.WizUpdate? = null
+    /** Bumped by the Quick Settings tile, the launcher shortcut or a new intent: open the camera now. */
+    private var cameraRequest by mutableIntStateOf(0)
+
+    private fun routeIntent(i: android.content.Intent?) {
+        if (i != null && (i.action == ACTION_SNAP || i.getBooleanExtra(EXTRA_OPEN_CAMERA, false))) {
+            cameraRequest++
+            i.setAction(android.content.Intent.ACTION_MAIN).removeExtra(EXTRA_OPEN_CAMERA)
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        routeIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        )
+        // Transparent bars; icon colours follow the system light/dark theme. Every screen handles its own insets.
+        enableEdgeToEdge()
         // Leftover raw captures from a closed editor are never needed again.
         cacheDir.listFiles { f -> f.name.startsWith("snap_raw_") }?.forEach { it.delete() }
         DriveBackup.init(this)
-        setContent { WizTheme { ProvideWizMotion { App() } } }
+        AdsSetup.debug = BuildConfig.DEBUG
+        routeIntent(intent)
+        setContent { WizTheme { ProvideWizMotion { App(cameraRequest) } } }
+        update = createWizUpdate(this)
+        if (BuildConfig.DEBUG) DebugSeed.maybeSeed(this, intent)
     }
+
+    override fun onResume() { super.onResume(); update?.onResume() }
+    override fun onPause() { update?.onPause(); super.onPause() }
+    override fun onDestroy() { update?.onDestroy(); super.onDestroy() }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) MotionIdle.onTouch()
@@ -88,8 +121,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App() {
+private fun App(cameraRequest: Int) {
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    LaunchedEffect(cameraRequest) { if (cameraRequest > 0) screen = Screen.Camera() }
+    UiState.busy = screen is Screen.Camera || screen is Screen.Editor
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun mailVisit(visitId: Long) = scope.launch {
@@ -125,7 +160,7 @@ private fun App() {
             is Screen.Camera -> CameraScreen(
                 onBack = { screen = s.visit?.let { Screen.Detail(it.visitId) } ?: Screen.Home },
                 onCaptured = { screen = Screen.Editor(it, s.visit) },
-                visitLabel = s.visit?.let { "Snap ${it.next} · ${it.header}" }
+                visitLabel = s.visit?.let { stringResource(R.string.snap_n_header, it.next, it.header) }
             )
             is Screen.Editor -> EditorScreen(
                 raw = s.raw,
@@ -137,6 +172,7 @@ private fun App() {
                         Screen.Camera(VisitDraft(note.visitId, note.header, note.emails, loc, seq + 1))
                     } else Screen.Detail(note.visitId)
                     if (action == SaveAction.MAIL) {
+                        MemoMailbox.post(com.wizlabs.snapnotes.engine.MemoEvent.MailOpened)
                         if (s.visit == null) Mailer.mail(context, listOf(note)) else mailVisit(note.visitId)
                     }
                 }
@@ -153,35 +189,65 @@ private fun App() {
     }
 }
 
+/** Set from the app composable; read by the update popup so it never interrupts the camera or the editor. */
+object UiState {
+    @Volatile var busy = false
+}
+
+internal fun createWizUpdate(activity: android.app.Activity): com.wizlabs.update.WizUpdate = com.wizlabs.update.WizUpdate(activity, object : com.wizlabs.update.WizUpdate.Host {
+    override fun palette(): com.wizlabs.update.UpdatePalette {
+        val p = MemoryTheme.palette
+        return com.wizlabs.update.UpdatePalette(
+            p.surface.toArgb(), p.line.toArgb(), p.text.toArgb(), p.muted.toArgb(), p.primary.toArgb(), p.onPrimary.toArgb(), 22
+        )
+    }
+    override fun mayPromptNow() = !UiState.busy
+    override fun appName(): String = activity.getString(R.string.app_full_name)
+    override fun restartNote(): String? = null
+}, BuildConfig.DEBUG)
+
 @Composable
 private fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
-    Column(Modifier.fillMaxSize().background(WizNavy)) {
+    val bg = WizNavy.toArgb()
+    Column(Modifier.fillMaxSize().background(WizNavy).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
             Spacer(Modifier.width(12.dp))
+            Memo(com.wizlabs.snapnotes.engine.Emotion.HAPPY, 64.dp)
+            Spacer(Modifier.width(10.dp))
             Column {
-                Text("Wiz Snap Notes", color = WizText, style = MaterialTheme.typography.titleMedium)
-                Text("Version $version · Wiz Labs", color = WizMuted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = WizAccent)) { append("Wiz") }
+                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)) { append(" Snap Notes") }
+                    },
+                    color = WizText, style = MaterialTheme.typography.titleLarge
+                )
+                Text(stringResource(R.string.about_version, version), color = WizMuted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.about_languages), color = WizMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        // The bundled privacy policy (same file as the website copy). No network is used.
+        // The bundled privacy policy (same file as the website copy). No network is used to show it.
         AndroidView(
             factory = { ctx ->
                 WebView(ctx).apply {
-                    setBackgroundColor(0xFF0B0D10.toInt())
+                    setBackgroundColor(bg)
                     settings.javaScriptEnabled = false
                     settings.allowFileAccess = false
                     loadUrl("file:///android_asset/privacy-policy.html")
                 }
             },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding()
+            modifier = Modifier.weight(1f).fillMaxWidth()
         )
+        // Ad slots (off in this build): a banner at the end of About, below the policy.
+        AdsSetup.BannerSlot(AdsSetup.ABOUT, Modifier.navigationBarsPadding())
+        Spacer(Modifier.navigationBarsPadding())
     }
 }

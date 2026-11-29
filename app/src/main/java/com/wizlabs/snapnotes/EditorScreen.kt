@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package com.wizlabs.snapnotes
 
@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -101,6 +102,7 @@ fun EditorScreen(
     val scope = rememberCoroutineScope()
     val timeMs = remember { System.currentTimeMillis() }
     val seq = visit?.next ?: 1
+    val addHeaderText = stringResource(R.string.header_placeholder_stamp)
 
     var header by remember { mutableStateOf(visit?.header ?: "") }
     var body by remember { mutableStateOf(TextFieldValue("")) }
@@ -122,13 +124,13 @@ fun EditorScreen(
     var locJob by remember { mutableStateOf<Job?>(null) }
     fun startLocate() {
         if (locJob != null || spot != null) return
-        if (!Locator.enabled(context)) { locNote = "Location is off on this phone. The photo will be saved without it."; return }
+        if (!Locator.enabled(context)) { locNote = context.getString(R.string.loc_off); return }
         locating = true; locNote = null
         locJob = scope.launch {
             try {
                 val s = Locator.locate(context)
                 spot = s
-                if (s == null) locNote = "No GPS fix. The photo will be saved without location."
+                if (s == null) locNote = context.getString(R.string.loc_nofix)
             } finally {
                 locating = false
                 locJob = null // switching it off and on again retries
@@ -137,7 +139,7 @@ fun EditorScreen(
     }
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res.values.any { it }) startLocate()
-        else { stampLoc = false; locNote = "Location permission denied. Photos are saved without location." }
+        else { stampLoc = false; locNote = context.getString(R.string.loc_denied) }
     }
     fun setStampLoc(on: Boolean) {
         stampLoc = on
@@ -172,7 +174,7 @@ fun EditorScreen(
                 ?: Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { buffers[next] = it }
             val c = Canvas(buf)
             c.drawBitmap(b, 0f, 0f, null)
-            Stamp.draw(c, b.width, b.height, header.ifBlank { "Add a header" }, body.text, timeMs, seq, stampSpot)
+            Stamp.draw(c, b.width, b.height, header.ifBlank { addHeaderText }, body.text, timeMs, seq, stampSpot)
             buf
         }
         flip = next
@@ -198,7 +200,7 @@ fun EditorScreen(
         val parts = SearchText.splitEmails(text)
         val bad = parts.filterNot { SearchText.isEmail(it) }
         parts.filter { SearchText.isEmail(it) }.map { it.lowercase() }.forEach { if (it !in emails) emails += it }
-        emailError = if (bad.isNotEmpty()) "Not an email: ${bad.first()}" else null
+        emailError = if (bad.isNotEmpty()) context.getString(R.string.not_email, bad.first()) else null
         emailText = bad.joinToString(" ")
         return bad.isEmpty()
     }
@@ -218,11 +220,16 @@ fun EditorScreen(
                     visitId = visit?.visitId ?: 0, seq = seq, spot = useSpot
                 )
                 saved = true
+                MemoMailbox.post(
+                    if (stampLoc && useSpot == null) com.wizlabs.snapnotes.engine.MemoEvent.NoFix
+                    else if (seq >= 3) com.wizlabs.snapnotes.engine.MemoEvent.VisitSaved(seq)
+                    else com.wizlabs.snapnotes.engine.MemoEvent.NoteSaved
+                )
                 delay(650)
                 onSaved(note, action, stampLoc, seq)
             } catch (e: Exception) {
                 saving = false
-                emailError = "Could not save: ${e.localizedMessage ?: "storage error"}"
+                emailError = context.getString(R.string.save_failed, e.localizedMessage ?: context.getString(R.string.storage_error))
             }
         }
     }
@@ -235,10 +242,10 @@ fun EditorScreen(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(Icons.Filled.Close, "Discard", { confirmDiscard = true })
+                GlassIconButton(Icons.Filled.Close, stringResource(R.string.ed_discard), { confirmDiscard = true })
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(if (visit != null) "Snap $seq Â· ${visit.header}" else "Write the note", color = WizText, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(if (visit != null) stringResource(R.string.snap_n_header, seq, visit.header) else stringResource(R.string.ed_title), color = WizText, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                     Text(Stamp.timeLabel(timeMs), color = WizMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -257,7 +264,7 @@ fun EditorScreen(
                 ) {
                     shown?.let {
                         Image(
-                            it, contentDescription = "Stamped photo preview",
+                            it, contentDescription = stringResource(R.string.ed_preview_cd),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 alpha = (sweep.value * 1.6f).coerceAtMost(1f)
@@ -285,21 +292,28 @@ fun EditorScreen(
                 }
 
                 Spacer(Modifier.height(18.dp))
-                FieldLabel("HEADER", required = true, hint = if (visit != null) "same for every snap of this visit" else null)
+                FieldLabel(stringResource(R.string.f_header), required = true, hint = if (visit != null) stringResource(R.string.hint_same_visit) else null)
                 OutlinedTextField(
                     value = header,
                     readOnly = visit != null,
-                    trailingIcon = if (visit != null) {{ Icon(Icons.Filled.Lock, "Locked for this visit", tint = WizMuted) }} else null,
+                    trailingIcon = if (visit != null) {{ Icon(Icons.Filled.Lock, stringResource(R.string.header_locked), tint = WizMuted) }} else null,
                     onValueChange = { header = it.take(90).replace("\n", " "); headerError = false },
-                    placeholder = { Text("e.g. Site name Â· Room 2", color = WizMuted) },
+                    placeholder = { Text(stringResource(R.string.header_ph), color = WizMuted) },
                     singleLine = true,
                     isError = headerError,
-                    supportingText = if (headerError) {{ Text("Header is required. It goes on top of the photo.") }} else null,
+                    supportingText = if (headerError) {{ Text(stringResource(R.string.header_required)) }} else null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                     colors = wizFieldColors(),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (headerError) {
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Memo(com.wizlabs.snapnotes.engine.Emotion.THINKING, 40.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.line_header), color = WizMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    }
+                }
                 LocationSwitch(stampLoc, locating, stampSpot, locNote, ::setStampLoc)
                 if (recentHeaders.isNotEmpty() && visit == null) {
                     Row(
@@ -314,22 +328,22 @@ fun EditorScreen(
 
                 Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FieldLabel("NOTES", hint = "printed at the bottom", modifier = Modifier.weight(1f))
+                    FieldLabel(stringResource(R.string.f_notes), hint = stringResource(R.string.hint_printed), modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         val t = body.text
-                        val add = if (t.isEmpty() || t.endsWith("\n")) "â€¢ " else "\nâ€¢ "
+                        val add = if (t.isEmpty() || t.endsWith("\n")) "• " else "\n• "
                         val nt = t + add
                         body = TextFieldValue(nt, TextRange(nt.length))
                     }) {
                         Icon(Icons.Filled.FormatListBulleted, null, tint = WizAccent, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Add point", color = WizAccent)
+                        Text(stringResource(R.string.add_point), color = WizAccent)
                     }
                 }
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    placeholder = { Text(if (visit != null) "What is this snap about? e.g. second issue, crack near the doorâ€¦" else "Points to remember: leak near the pump, reading 4,200, call the ownerâ€¦", color = WizMuted) },
+                    placeholder = { Text(if (visit != null) stringResource(R.string.notes_ph_visit) else stringResource(R.string.notes_ph), color = WizMuted) },
                     minLines = 4,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     colors = wizFieldColors(),
@@ -338,7 +352,7 @@ fun EditorScreen(
                 )
 
                 Spacer(Modifier.height(18.dp))
-                FieldLabel("MAIL TO", hint = "optional")
+                FieldLabel(stringResource(R.string.f_mail_to), hint = stringResource(R.string.hint_optional))
                 if (emails.isNotEmpty()) {
                     FlowRow(
                         Modifier.padding(bottom = 10.dp),
@@ -352,7 +366,7 @@ fun EditorScreen(
                         emailError = null
                         if (v.any { it == ',' || it == ' ' || it == ';' || it == '\n' }) commitEmails(v) else emailText = v
                     },
-                    placeholder = { Text("name@example.com", color = WizMuted) },
+                    placeholder = { Text(stringResource(R.string.email_ph), color = WizMuted) },
                     leadingIcon = { Icon(Icons.Filled.AlternateEmail, null, tint = WizMuted) },
                     singleLine = true,
                     isError = emailError != null,
@@ -391,7 +405,7 @@ fun EditorScreen(
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.weight(1f).height(54.dp)
-                ) { Text("Save", style = MaterialTheme.typography.titleSmall) }
+                ) { Text(stringResource(R.string.btn_save), style = MaterialTheme.typography.titleSmall) }
                 // Saves this snap and opens the camera again under the same header.
                 OutlinedButton(
                     onClick = { save(SaveAction.MORE) },
@@ -404,7 +418,7 @@ fun EditorScreen(
                 ) {
                     Icon(Icons.Filled.AddAPhoto, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("+ Snap", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(stringResource(R.string.btn_snap_more), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 }
                 Button(
                     onClick = { save(SaveAction.MAIL) },
@@ -416,14 +430,14 @@ fun EditorScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (visit != null) "Mail all" else "Save & Mail", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(if (visit != null) stringResource(R.string.btn_mail_all) else stringResource(R.string.btn_save_mail), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 }
             }
         }
 
         // Saving / saved overlay
         AnimatedVisibility(saving, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            Box(Modifier.fillMaxSize().background(Color(0xCC07080A)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(WizNavy.copy(alpha = .85f)), contentAlignment = Alignment.Center) {
                 if (!saved) {
                     CircularProgressIndicator(color = WizAccent)
                 } else {
@@ -437,12 +451,12 @@ fun EditorScreen(
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
             containerColor = WizPanel,
-            title = { Text("Discard this photo?", color = WizText) },
-            text = { Text(if (visit != null) "This snap will not be saved. Earlier snaps of the visit stay." else "The photo and note will not be saved.", color = WizMuted) },
+            title = { Text(stringResource(R.string.discard_title), color = WizText) },
+            text = { Text(if (visit != null) stringResource(R.string.discard_text_visit) else stringResource(R.string.discard_text), color = WizMuted) },
             confirmButton = {
-                TextButton(onClick = { confirmDiscard = false; raw.delete(); onCancel() }) { Text("Discard", color = WizBad) }
+                TextButton(onClick = { confirmDiscard = false; raw.delete(); onCancel() }) { Text(stringResource(R.string.ed_discard), color = WizBad) }
             },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing", color = WizAccent) } }
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.keep_editing), color = WizAccent) } }
         )
     }
 }
@@ -455,14 +469,14 @@ private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: St
             .background(if (on) WizAccent.copy(alpha = .10f) else WizPanel).padding(horizontal = 12.dp)
     ) {
         SwitchRow(
-            label = "Stamp location",
+            label = stringResource(R.string.loc_switch),
             checked = on,
             onChange = onChange,
             hint = when {
-                !on -> note ?: "Print place and GPS on this visit's photos"
-                locating -> "Finding locationâ€¦"
+                !on -> note ?: stringResource(R.string.loc_hint)
+                locating -> stringResource(R.string.loc_finding)
                 spot != null -> Stamp.locationLabel(spot)
-                else -> note ?: "Waiting for locationâ€¦"
+                else -> note ?: stringResource(R.string.loc_waiting)
             },
             icon = Icons.Filled.LocationOn
         )
@@ -472,23 +486,23 @@ private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: St
 @Composable
 private fun SavedBurst() {
     val s = remember { Animatable(0.3f) }
-    LaunchedEffect(Unit) { s.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 700f)) /* one-shot, â‰ˆ400 ms */ }
+    LaunchedEffect(Unit) { s.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 700f)) /* one-shot, ≈400 ms */ }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(92.dp).graphicsLayer { scaleX = s.value; scaleY = s.value }.clip(CircleShape).background(WizAccent),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.Check, "Saved", tint = WizOnAccent, modifier = Modifier.size(52.dp)) }
+        ) { Icon(Icons.Filled.Check, stringResource(R.string.saved_cd), tint = WizOnAccent, modifier = Modifier.size(52.dp)) }
         Spacer(Modifier.height(16.dp))
-        Text("Saved to gallery", color = WizText, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.saved_burst), color = WizText, style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
 fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = false, hint: String? = null) {
     Row(modifier.padding(start = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text(text.uppercase(java.util.Locale.getDefault()), color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         if (required) Text("  *", color = WizAccent, style = MaterialTheme.typography.labelMedium)
-        if (hint != null) Text("  Â·  $hint", color = WizMuted, style = MaterialTheme.typography.labelSmall)
+        if (hint != null) Text("  ·  $hint", color = WizMuted, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -503,7 +517,7 @@ private fun EmailChip(email: String, onRemove: () -> Unit) {
             Text(email, color = WizText, style = MaterialTheme.typography.labelLarge)
             Surface(onClick = onRemove, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(32.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Close, "Remove $email", tint = WizMuted, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Close, stringResource(R.string.remove_cd, email), tint = WizMuted, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -521,4 +535,5 @@ fun wizFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = WizPanel,
     errorContainerColor = WizPanel
 )
+
 

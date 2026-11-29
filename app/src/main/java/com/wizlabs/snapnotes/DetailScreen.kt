@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package com.wizlabs.snapnotes
 
@@ -57,6 +57,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -83,11 +84,11 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
             Spacer(Modifier.width(12.dp))
             Text(
                 first?.let {
-                    val count = if (list.size > 1) " Â· ${list.size} snaps" else ""
+                    val count = if (list.size > 1) " · " + stringResource(R.string.day_snaps, list.size) else ""
                     Stamp.timeLabel(it.createdMs) + count
                 } ?: "",
                 color = WizMuted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1
@@ -96,16 +97,16 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
                 val saved = list.all { it.driveId != null && it.driveId != "-" }
                 Icon(
                     if (saved) Icons.Filled.CloudDone else Icons.Filled.CloudQueue,
-                    if (saved) "Backed up to Google Drive" else "Waiting to back up",
+                    if (saved) stringResource(R.string.cd_drive) else stringResource(R.string.cd_drive_wait),
                     tint = if (saved) WizGood else WizMuted,
                     modifier = Modifier.padding(end = 10.dp).size(22.dp)
                 )
             }
-            if (!list.isNullOrEmpty()) GlassIconButton(Icons.Filled.DeleteOutline, "Delete", { confirmDelete = list })
+            if (!list.isNullOrEmpty()) GlassIconButton(Icons.Filled.DeleteOutline, stringResource(R.string.det_delete_cd), { confirmDelete = list })
         }
         if (list == null || first == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (list != null) Text("This note was deleted.", color = WizMuted) else CircularProgressIndicator(color = WizAccent)
+                if (list != null) Text(stringResource(R.string.det_deleted), color = WizMuted) else CircularProgressIndicator(color = WizAccent)
             }
             return@Column
         }
@@ -114,25 +115,25 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Column(Modifier.fillMaxWidth().enterRise(0).clip(RoundedCornerShape(20.dp)).background(WizPanel).padding(16.dp)) {
-                FieldLabel("HEADER")
+                FieldLabel(stringResource(R.string.f_header))
                 Text(first.header, color = WizText, style = MaterialTheme.typography.titleLarge)
                 if (spot != null) {
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.LocationOn, null, tint = WizAccent, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.LocationOn, null, tint = WizLink, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             Stamp.locationLabel(Spot(spot.lat!!, spot.lng!!, spot.place)),
                             color = WizText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { Mailer.openMap(context, spot.lat, spot.lng) }) {
-                            Icon(Icons.Filled.Map, "Open in maps", tint = WizAccent)
+                            Icon(Icons.Filled.Map, stringResource(R.string.det_maps), tint = WizLink)
                         }
                     }
                 }
                 if (first.emails.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
-                    FieldLabel("MAIL TO")
+                    FieldLabel(stringResource(R.string.f_mail_to))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         first.emails.forEach {
                             Surface(shape = RoundedCornerShape(50), color = WizAccent.copy(alpha = .14f), border = BorderStroke(1.dp, WizAccent.copy(alpha = .4f))) {
@@ -147,10 +148,10 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
                 Spacer(Modifier.height(18.dp))
                 if (multi) {
                     Row(Modifier.fillMaxWidth().padding(start = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("SNAP ${i + 1}/${list.size}", color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        Text("  Â·  ${Timeline.time(n.createdMs)}", color = WizMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.det_snap_n, i + 1, list.size).uppercase(java.util.Locale.getDefault()), color = WizAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text("  ·  ${Timeline.time(n.createdMs)}", color = WizMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                         IconButton(onClick = { confirmDelete = listOf(n) }) {
-                            Icon(Icons.Filled.DeleteOutline, "Delete snap ${i + 1}", tint = WizMuted, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.DeleteOutline, stringResource(R.string.det_del_snap_cd, i + 1), tint = WizMuted, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -158,7 +159,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
                 if (n.body.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(WizPanel).padding(14.dp)) {
-                        FieldLabel("NOTES")
+                        FieldLabel(stringResource(R.string.f_notes))
                         Text(n.body, color = WizText, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
@@ -180,7 +181,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             ) {
                 Icon(Icons.Filled.Share, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Share", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(stringResource(R.string.share), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             }
             OutlinedButton(
                 onClick = {
@@ -194,10 +195,10 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             ) {
                 Icon(Icons.Filled.AddAPhoto, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("+ Snap", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(stringResource(R.string.btn_snap_more), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             }
             Button(
-                onClick = { Mailer.mail(context, list) },
+                onClick = { Mailer.mail(context, list); MemoMailbox.post(com.wizlabs.snapnotes.engine.MemoEvent.MailOpened) },
                 colors = ButtonDefaults.buttonColors(containerColor = WizAccent, contentColor = WizOnAccent),
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
@@ -205,7 +206,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (multi) "Mail all" else "Send Mail", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (multi) stringResource(R.string.btn_mail_all) else stringResource(R.string.send_mail), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
@@ -220,17 +221,17 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
             title = {
                 Text(
                     when {
-                        doomed.size == 1 && !all -> "Delete this snap?"
-                        doomed.size == 1 -> "Delete this photo note?"
-                        else -> "Delete all ${doomed.size} snaps?"
+                        doomed.size == 1 && !all -> stringResource(R.string.dlg_del_snap)
+                        doomed.size == 1 -> stringResource(R.string.dlg_del_note)
+                        else -> stringResource(R.string.dlg_del_all, doomed.size)
                     },
                     color = WizText
                 )
             },
             text = {
                 Text(
-                    "Removed from Snap Notes and from Pictures/Wiz Snap Notes. This cannot be undone." +
-                        if (onDrive) " The copy in your Google Drive stays." else "",
+                    stringResource(R.string.dlg_del_text) +
+                        if (onDrive) " " + stringResource(R.string.dlg_del_drive) else "",
                     color = WizMuted
                 )
             },
@@ -242,11 +243,12 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
                             Thumbs.evict(it.thumb)
                             PhotoPipeline.delete(context, it)
                         }
+                        MemoMailbox.post(com.wizlabs.snapnotes.engine.MemoEvent.Deleted)
                         if (all) onBack()
                     }
-                }) { Text("Delete", color = WizBad) }
+                }) { Text(stringResource(R.string.delete), color = WizBad) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel", color = WizAccent) } }
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel), color = WizAccent) } }
         )
     }
 }

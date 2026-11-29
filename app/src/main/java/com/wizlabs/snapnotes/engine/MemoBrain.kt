@@ -5,7 +5,7 @@ enum class Emotion { HAPPY, EXCITED, PROUD, CURIOUS, THINKING, FOCUSED, SURPRISE
 
 enum class Action(val ms: Int) {
     NONE(0), JUMP(320), SPARKLE(600), NOD(450), THUMBS_UP(700), DROOP(420), WINK(420), PENCIL_TWIRL(550),
-    PIN_SPIN(550), PEEK(700), DANCE(650), TILT(700), YAWN(800), TWINKLE(600), LOOK_AROUND(900), STRETCH(700)
+    PIN_SPIN(550), PEEK(700), DANCE(650), TILT(700), YAWN(800), TWINKLE(600), LOOK_AROUND(800), STRETCH(700)
 }
 
 /** Which speech line to show; the UI maps each to a string resource (so every language has it). */

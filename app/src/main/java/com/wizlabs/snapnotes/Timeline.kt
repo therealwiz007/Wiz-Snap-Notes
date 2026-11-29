@@ -1,4 +1,4 @@
-package com.wizlabs.snapnotes
+﻿package com.wizlabs.snapnotes
 
 import android.text.format.DateFormat
 import java.text.SimpleDateFormat
@@ -20,14 +20,16 @@ object Timeline {
     fun byDay(visits: List<Visit>): List<Pair<Long, List<Visit>>> =
         visits.groupBy { dayStart(it.latestMs) }.toList()
 
-    fun label(day: Long, now: Long = System.currentTimeMillis()): String {
-        val today = dayStart(now)
-        // Rounded, so a daylight-saving day of 23 or 25 hours still counts as one day.
-        val ago = Math.round((today - day).toDouble() / DAY).toInt()
+    /** Whole days between [day] (a day start) and today; rounded so a 23 or 25 hour DST day still counts as one. */
+    fun daysAgo(day: Long, now: Long = System.currentTimeMillis()): Int =
+        Math.round((dayStart(now) - day).toDouble() / DAY).toInt()
+
+    fun label(day: Long, todayText: String, yesterdayText: String, now: Long = System.currentTimeMillis()): String {
+        val ago = daysAgo(day, now)
         val l = Locale.getDefault()
         return when {
-            ago <= 0 -> "Today"
-            ago == 1 -> "Yesterday"
+            ago <= 0 -> todayText
+            ago == 1 -> yesterdayText
             ago < 7 -> SimpleDateFormat("EEEE", l).format(Date(day))
             sameYear(day, now) -> SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEdMMM"), l).format(Date(day))
             else -> SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "dMMMyyyy"), l).format(Date(day))
@@ -46,3 +48,4 @@ object Timeline {
         return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR)
     }
 }
+
