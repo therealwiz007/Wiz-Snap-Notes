@@ -1,0 +1,8 @@
+﻿<html><body style="margin:0;background:#FAF7F2;font-family:Outfit,sans-serif">
+<style>@font-face{font-family:Outfit;src:url(../../app/src/main/res/font/outfit.ttf);font-weight:100 900}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:0;width:1600px;padding:30px 20px}
+.c{text-align:center;padding:10px}.c svg{width:300px;height:300px}.c b{display:block;font-size:30px;font-weight:700;color:#1C232C;margin-top:-6px;text-transform:capitalize}</style>
+<div class="g" id="g"></div>
+<script src="memo-lib.js"></script><script>
+const n=Object.keys(MEMO_T);document.getElementById('g').innerHTML=n.map(k=>`<div class="c">${memo(k)}<b>${k}</b></div>`).join('');
+</script></body></html>

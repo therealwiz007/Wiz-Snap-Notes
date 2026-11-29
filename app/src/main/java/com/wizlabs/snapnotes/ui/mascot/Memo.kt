@@ -82,7 +82,7 @@ private class MemoState {
 }
 
 /**
- * Memo, the mascot: an instant-photo card with a pushpin hat. Always alive while visible (14 fps idle loop:
+ * Memo, the mascot: an instant-photo card with a pushpin hat. Always alive while visible (12 fps idle loop:
  * blinks, breathes, glances, an idle beat every 8-15 s); a still frame of the current emotion when the screen is
  * hidden/unfocused, under Battery Saver or with animations off. Decorative: no TalkBack node.
  *
@@ -116,7 +116,7 @@ fun Memo(
         st.lastNow = 0L
         while (true) {
             withFrameNanos { now -> st.update(now, glance); clock.floatValue = st.t + 1e-4f * (now % 7) }
-            delay(62) // about 14 fps including the vsync wait
+            delay(70) // about 12 fps including the vsync wait (contract: 12-15 fps)
         }
     }
     val tap = remember { MutableInteractionSource() }
