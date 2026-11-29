@@ -1,4 +1,4 @@
-﻿package com.wizlabs.snapnotes
+package com.wizlabs.snapnotes
 
 import android.content.Context
 import android.content.Intent
@@ -21,11 +21,11 @@ object DebugSeed {
             val store = NoteStore.get(app)
             if (mode == "reset") { store.search("", DateRange.ALL).forEach { PhotoPipeline.delete(app, it) }; return@launch }
             if (store.count() > 0 && mode != "force") return@launch
-            val lines = runCatching { app.assets.open("seed/seed.txt").bufferedReader().readLines() }.getOrNull() ?: return@launch
+            val lines = runCatching { app.assets.open("seed/seed.txt").bufferedReader().readLines().map { it.trimStart('\uFEFF') } }.getOrNull() ?: return@launch
             var visitId = 0L; var lastHeader = ""; var seq = 1
             for (line in lines.filter { it.isNotBlank() && !it.startsWith("#") }) {
                 val p = line.split("|")
-                if (p.size < 9) continue
+                if (p.size < 9 || p[3].toIntOrNull() == null) continue
                 val raw = File(app.cacheDir, "seed_raw_${System.nanoTime()}.jpg")
                 app.assets.open("seed/${p[0]}").use { i -> raw.outputStream().use { i.copyTo(it) } }
                 val cal = java.util.Calendar.getInstance().apply {

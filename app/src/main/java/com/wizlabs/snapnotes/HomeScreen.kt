@@ -1,4 +1,4 @@
-﻿package com.wizlabs.snapnotes
+package com.wizlabs.snapnotes
 
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -246,7 +246,7 @@ fun HomeScreen(onSnap: () -> Unit, onOpen: (Long) -> Unit, onAbout: () -> Unit, 
             }
         }
 
-        if (total > 0 || notes != null) {
+        if (total > 0) {
             SnapFab(
                 pulse = total == 0, onClick = onSnap,
                 modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
