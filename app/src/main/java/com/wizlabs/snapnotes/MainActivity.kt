@@ -7,7 +7,6 @@ import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -93,7 +92,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         // Transparent bars; icon colours follow the system light/dark theme. Every screen handles its own insets.
-        enableEdgeToEdge()
+        WizEdgeToEdge.apply(this, (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
         // Leftover raw captures from a closed editor are never needed again.
         cacheDir.listFiles { f -> f.name.startsWith("snap_raw_") }?.forEach { it.delete() }
         DriveBackup.init(this)
