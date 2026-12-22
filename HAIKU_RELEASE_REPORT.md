@@ -1,68 +1,39 @@
-# Haiku release report: Wiz Snap Notes 2.0.0 (6)
+# Haiku release report: Wiz Snap Notes 2.1.0 (7)
 
-Date: 2026-11-29. Package: com.wizlabs.snapnotes.
+Date: 2026-12-23. Package: com.wizlabs.snapnotes. Track: Closed testing - Alpha only. Not applied for Production.
 
-## 1. Verify (PASS)
-- Branch redesign/wiz-snap-notes-v2.0.0, tip fd94b80, working tree clean.
-- app/build.gradle.kts: applicationId com.wizlabs.snapnotes, versionCode 6, versionName 2.0.0, minSdk 29, targetSdk 36.
-- .github/workflows/android.yml uses KEYSTORE_BASE64 / KEYSTORE_PASSWORD (and KEY_ALIAS / KEY_PASSWORD) secrets and names artifacts "Wiz Snap Notes (<versionName>)". Secrets were not read.
+## 1. Live state before release (read first)
+- Alpha track: "Release: 6 (2.0.0)", available to selected testers, last published 2026-11-29. Publishing overview was empty (no pending changes). Nothing rejected or flagged. No "SDK outdated" notice seen.
+- Store listing drafts: not sent (per handoff).
 
-## 2. Unit tests (PASS)
-- `gradle --no-daemon :app:testDebugUnitTest`: BUILD SUCCESSFUL.
-- Counts from the XML reports: 86 tests, 0 failures, 0 errors, 0 skipped.
+## 2. Verify (PASS)
+- Branch feat/snapnotes-2.1.0 merged --no-ff into main as dc4bfdd ("Merge branch 'feat/snapnotes-2.1.0' for 2.1.0 (7)"). main had one extra docs commit 21e0740 (STATUS KPI row).
+- app/build.gradle.kts: applicationId com.wizlabs.snapnotes, versionCode 7, versionName 2.1.0, minSdk 29, targetSdk 36, compileSdk 36.
+- Local offline: `gradle --offline :app:testDebugUnitTest :app:assembleRelease` BUILD SUCCESSFUL. Unit tests 98 run, 0 failures, 0 errors, 0 skipped. Release APK unsigned 4,016,840 B.
+- Blocker resolved by coordinator: the Haiku push was gated twice; coordinator pushed dc4bfdd. Remote main verified = dc4bfdd.
+- Contact email: blazewizofficial@gmail.com grep = 0 in app code. Play store contact email changed to valvetecho77@gmail.com (Save and publish, live immediately).
 
-## 3. Merge and CI (PASS)
-- Merge commit on main: 90bb710 ("Merge branch 'redesign/wiz-snap-notes-v2.0.0' for 2.0.0 (6)"), `--no-ff`, no force.
-- The merge commit used the author of the existing branch commits (Wiz Labs). Git identity was passed through environment variables only; no global config was set.
-- Push: 60f5590..90bb710 main -> main.
-- CI run 46233022323 ("Wiz Snap Notes - Production APK and AAB", run #9): Success, 4m 37s.
-  https://github.com/therealwiz007/Wiz-Snap-Notes/actions/runs/46233022323
+## 3. CI and artifacts (PASS)
+- CI run 51177023658 ("Wiz Snap Notes - Production APK and AAB") on dc4bfdd: success, 3m32s.
+- Artifacts: dist/ci/aab-2.1.0/Wiz Snap Notes (2.1.0) AAB/Wiz Snap Notes (2.1.0).aab, 4,890,388 B (<10 MB, no split). APK: dist/ci/aab-2.1.0/Wiz Snap Notes (2.1.0) APK/Wiz Snap Notes (2.1.0).apk, 4,025,028 B.
+- Signer: jarsigner X.509 CN=Wiz Labs, OU=Wiz Labs, O=Wiz Labs; `jar verified`.
+- aapt2 (APK from CI): package com.wizlabs.snapnotes, versionCode 7, versionName 2.1.0, minSdk 29, targetSdk 36.
 
-## 4. Artifacts (PASS)
-- Artifact "Wiz Snap Notes (2.0.0) AAB": 4.37 MB as zipped. Extracted file is 4,716,445 bytes.
-  Location: D:\Claude Code\Wiz-Snap-Notes\dist\ci\aab\Wiz Snap Notes (2.0.0).aab (dist/ is gitignored).
-- Artifact "Wiz Snap Notes (2.0.0) APK": extracted to dist\ci\apk\Wiz Snap Notes (2.0.0).apk (3,879,561 bytes). Not uploaded.
-- AAB is under 10 MB, so no split/join was needed.
-- Signing check: `jarsigner -verify` reports "jar verified". The signer is self-signed, which is expected for a Play upload key with Play App Signing. Warnings: no timestamp, and a jar-reader inconsistency warning. No secrets were read or printed.
-- The Downloads folder for Chrome is D:\Downloads. The second copy "Wiz Snap Notes (2.0.0) AAB (1).zip" is a duplicate download and can be deleted.
+## 4. Privacy (PASS)
+- privacy-policy.html: root and app/src/main/assets identical (Version 2.1, effective 23 Dec 2026).
+- Pages: therealwiz007.github.io/Wiz-Snap-Notes (legacy, branch main, path /). Live page after the push: contains valvetecho77@gmail.com, no blazewizofficial; normalized content equal to the repo copy.
+- Opus review gap accepted by coordinator: no automated EXIF assertion in ShareCardTest. The share path re-encodes the card Bitmap to PNG (ShareCard.kt:142); no original photo file is shared.
 
-## 5. Store listing (PASS, saved as draft)
-- Default en-US: app name "Wiz Snap Notes: Photo Notes" (27/30), short description 77/80, full description about 1,226/4000. Previous app name was "Wiz Snap Notes: Photo Memory".
-- Translations updated with the new text (name, short, full): ar, bn-BD, en-IN, es-419, es-ES, pt-BR, id, ru-RU, tr-TR, vi, fr-FR, de-DE, hi-IN (13 locales). Each was saved; hi-IN showed "Draft saved". Length limits were checked from the files (all within 30 / 80 / 4000).
-- Graphics (en-US default):
-  - App icon: replaced with store-assets/icon-512.png (old yellow icon removed, 1/1).
-  - Feature graphic: replaced with store-assets/feature-graphic-1024x500.png (old dark image removed, 1/1).
-  - Phone screenshots: the 5 old screenshots removed. The 8 new ones uploaded and reordered to 1 Snap it, 2 Your notes, 3 Find any memory, 4 Many photos, 5 Add the place, 6 Send in one tap, 7 On this day, 8 Light/dark and 12 languages. Count 8/8, order checked against CAPTIONS.md.
-  - Tablet, desktop, Android XR and foldable slots were not touched.
-- Translations show the default graphics as fallback. Hindi shows fallback graphics as well (no own graphics were found).
-- Status: the store listing still shows "Draft changes" on the Play page. The Publishing overview lists only the release below, so the listing text and graphics may still be waiting to be sent. Check this before expecting the store to show the new listing.
+## 5. Play Console upload (Chrome profile Wiz Dev, deviceId 0b464a84-c774-41d6-ad53-0b962fb0e7cd; inUse checked before each change)
+- App 4973473403081210375. Bundle uploaded: Wiz Snap Notes (2.1.0).aab, processed as 7 (2.1.0): API 29+, target 36.
+- Previous release 6 (2.0.0) bundle: "Not Included" in the new release (only 7 ships).
+- Release name "7 (2.1.0)". Release notes: 14 of 14 languages (ar, bn-BD, de-DE, en-IN, en-US, es-419, es-ES, fr-FR, hi-IN, id, pt-BR, ru-RU, tr-TR, vi), text from fastlane/metadata/android/<locale>/changelogs/7.txt.
+- Review step: 1 advisory warning only ("native code, no debug symbols", same as 2.0.0). No edge-to-edge items shown.
+- Saved to Publishing overview, then "Submit 1 change for review" and "Send changes for review" (sent once). Status: "Changes in review" (quick checks; review typically up to 7 days).
+- No listing drafts sent. No Production action.
 
-## 6. App content and Data safety (PARTIAL)
-- App content: "You're all caught up". The Actioned tab lists 10 declarations (Data safety, Content ratings, Health apps, Financial features, Government apps, Advertising ID, and others).
-- Data safety was last edited Nov 17, 2026. I did not re-answer or change it. Walking the 5-step wizard was not completed in this run, so the answers below were not re-verified against the planned declarations:
-  location (approximate and precise), collected, optional, for app functionality, not shared; photos/notes stay on device; optional Google Drive backup; INTERNET for Drive and update checks; no advertising ID; Contains ads = No.
-  Action needed: open Data safety and compare these answers before the production step.
-- The privacy policy URL (https://therealwiz007.github.io/Wiz-Snap-Notes/privacy-policy.html) was not checked in this run.
-
-## 7. Closed testing release (SUBMITTED for review)
-- Track: "Closed testing - Alpha" (the track is called "alpha" in the Play Console). Before this release, its latest release was 4 (1.3.0), and 1.3.1 (5) was not on this track.
-- Release name: "6 (2.0.0)". Bundle: 2.0.0 (6), target SDK 36, API levels 29+, 6 required features.
-- Release notes: 14 language tags (en-US, en-IN, hi-IN, ar, bn-BD, es-419, es-ES, pt-BR, id, ru-RU, tr-TR, vi, fr-FR, de-DE), copied from fastlane/metadata/android/<locale>/changelogs/6.txt. The console showed "Release notes provided for 14 of 2 languages" with no error.
-  The first attempt with single-line tags failed with "Line 2: the start tag is repeated". Newline-separated tags were accepted.
-- Countries, testers and tester lists were not changed.
-- Review warnings:
-  - Advisory (not blocking): "1 MESSAGE FOR VERSION CODE 6: this app bundle contains native code and no debug symbols were uploaded." The advice is to upload a symbol file.
-  - Track page, "For your next release": "Edge-to-edge may not display for all users" (Android 15, SDK 35 handling; enableEdgeToEdge advice). It is still shown. The "deprecated APIs for edge-to-edge" warning was not seen on this page.
-- Sent: Publishing overview, "Submit 1 change for review" then "Send changes for review". Current status seen: "Changes in review", with "Running quick checks for commonly found issues: up to 14 minutes remaining". Google review is typically up to 7 days. The status was not confirmed beyond that screen.
-
-## 8. Testers and production
-- Dashboard: "8 testers currently opted-in". Production requires at least 12 testers opted in for 14 days (closed test). Not met. Production was not applied for and not submitted.
-
-## Outstanding items
-- Confirm the Data safety answers (step 6) in the Play Console.
-- Confirm whether the store listing draft (translations and graphics) is sent with the release or needs its own submission.
-- Check the closed testing status after quick checks finish (Publishing overview / Test and release).
-- Check the privacy policy page is live.
-- Optional: upload native debug symbols to clear the advisory.
-- Delete the duplicate download D:\Downloads\Wiz Snap Notes (2.0.0) AAB (1).zip if not needed.
-- Browser: Google Play Console and GitHub were used in the Chrome profile. No passwords, 2-step codes or CAPTCHAs were needed.
+## 6. Open items
+- Upload debug symbols (advisory).
+- Verify Play status on the next check; Production stays out of scope (Alpha only; testers 8/12 at last count).
+- Debt unchanged: real GPS, FakeReviewManager, tablet shots, TalkBack, Drive end-to-end (NOT TESTED).
+- WIZAPPS_PUBLISHED.md updated separately.
