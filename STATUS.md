@@ -1,4 +1,28 @@
-﻿# STATUS - Wiz Snap Notes 2.0.0 (6)
+# STATUS - Wiz Snap Notes 2.1.0 (7)
+
+Branch `feat/snapnotes-2.1.0` (from `main` @ 2a5189b + KPI row commit). Updated 2026-12-23 by Sonnet.
+
+## 2.1.0 (7): what changed (necessary-only, per SnapNotes_2.1.0_HANDOFF.md)
+1. Contact email -> valvetecho77@gmail.com (privacy-policy root + assets, site pages, tools); `grep blazewizofficial` = 0 (excluding build/, .git, graphify-out, dist).
+2. `enableEdgeToEdge()` -> `WizEdgeToEdge` (copied from Wiz PDF Master, applied in onCreate and on every theme change); release dex grep for setStatusBarColor / setNavigationBarColor / EdgeToEdgeApi / SHORT_EDGES = 0.
+3. Growth rows: About is now a hub (Stamp style, Rate Snap Notes, Send feedback, More Wiz apps, Privacy policy); memory share card (Detail top bar); `WizReview` wired (tier N = 5, 3 active days; success moment = a plain Save; never after Save+Mail/Snap more).
+4. Stamp style: 3 templates + position + label (`engine/StampStyle.kt`, 6 tests); default = 2.0.0 look unchanged.
+5. "No location yet" chip in the Editor when the switch is on and no fix (copy of the old nofix note stays).
+6. Perf: Memo idle loop stops 20 s after the last touch/reaction/emotion change (still frame), wakes on any of them; pauses when unfocused as before.
+7. 39 new strings x 12 locales (hand-written machine translation) via `tools/i18n/add_2_1_0.py` (idempotent; do NOT re-run gen_strings.py, it would not know these keys); changelogs/7.txt x 14; LISTING_COUNTS refreshed; en-US + hi-IN full description gained the line "Share a memory card".
+8. Privacy policy (root + assets): memory-card + referrer link paragraph, stamp/rate/feedback paragraph, date 23 Dec 2026 v2.1. Data safety unchanged (no new data collected or shared; no new permission; verified: manifest diff = none).
+
+## Decisions taken (no questions asked)
+- Stamp "Date only" and "Minimal" never print a place line even with Stamp location on (EXIF/DB still hold the fix the user allowed). Minimal = one chip "header · date · label".
+- Header block on the bottom moves the notes band to the top (never both on one edge).
+- Share card has no photo and no notes by design (privacy); place only with the "Show place on card" switch.
+- Family list = 7 live Production apps (Photo Fit icon cut from its store icon 96 px webp); DNS Changer left out (VPN app, not a fit).
+- Rating prompt tier N = 5 (daily-use); success = Save only. `WizReview` copy is the older 3-argument one (no debug flag): not re-synced (rule: sync.sh only), logged for Opus.
+- Handoff count "86 tests" vs the repo: baseline 86 + 6 StampStyleTest + 6 ShareCardTest = 98 unit tests, all green.
+- Stamp preview/screen shows demo text localised ("Weekend at the lake").
+
+
+## (previous) 2.0.0 (6)
 
 Branch `redesign/wiz-snap-notes-v2.0.0` (from `main` @ `60f5590`). Updated 2026-11-29.
 

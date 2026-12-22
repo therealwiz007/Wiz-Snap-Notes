@@ -73,6 +73,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
     val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf<List<Note>?>(null) }
     var confirmDelete by remember { mutableStateOf<List<Note>?>(null) }
+    var showCard by remember { mutableStateOf(false) }
     LaunchedEffect(visitId, store.version) {
         notes = withContext(Dispatchers.IO) { store.visit(visitId) }
     }
@@ -102,6 +103,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
                     modifier = Modifier.padding(end = 10.dp).size(22.dp)
                 )
             }
+            if (!list.isNullOrEmpty()) GlassIconButton(Icons.Filled.Card, stringResource(R.string.card_title), { showCard = true })
             if (!list.isNullOrEmpty()) GlassIconButton(Icons.Filled.DeleteOutline, stringResource(R.string.det_delete_cd), { confirmDelete = list })
         }
         if (list == null || first == null) {
@@ -112,6 +114,7 @@ fun DetailScreen(visitId: Long, onBack: () -> Unit, onAddSnap: (VisitDraft) -> U
         }
         val multi = list.size > 1
         val spot = list.firstOrNull { it.hasLocation }
+        if (showCard) ShareCardSheet(first.header, first.createdMs, spot?.place) { showCard = false }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Column(Modifier.fillMaxWidth().enterRise(0).clip(RoundedCornerShape(20.dp)).background(WizPanel).padding(16.dp)) {

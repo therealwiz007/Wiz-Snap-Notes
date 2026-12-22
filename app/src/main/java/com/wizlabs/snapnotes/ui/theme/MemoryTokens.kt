@@ -112,5 +112,7 @@ private fun scheme(p: MemoryPalette) =
 fun WizTheme(content: @Composable () -> Unit) {
     val p = if (isSystemInDarkTheme()) DarkPalette else LightPalette
     if (MemoryTheme.palette !== p) MemoryTheme.palette = p
+    val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    androidx.compose.runtime.SideEffect { act?.let { WizEdgeToEdge.apply(it, p.dark) } }
     MaterialTheme(colorScheme = scheme(p), typography = WizType, shapes = WizShapes, content = content)
 }

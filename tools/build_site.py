@@ -141,7 +141,7 @@ for c, (t, d, h1, pitch, uh, uses, fh, feats, priv, disc) in S.items():
 </section>
 </main>
 <footer>
-  <p><a href="{r}privacy-policy.html">{priv}</a> · <a href="mailto:blazewizofficial@gmail.com">blazewizofficial@gmail.com</a></p>
+  <p><a href="{r}privacy-policy.html">{priv}</a> · <a href="mailto:valvetecho77@gmail.com">valvetecho77@gmail.com</a></p>
   <p>{disc} Google Play is a trademark of Google LLC.</p>
 </footer>
 </body>

@@ -52,6 +52,10 @@ object Icons {
         val FlashOn by lazy { icon("flash", false, BOLT) }
         val FlashOff by lazy { icon("flashoff", false, BOLT, "M3 3l18 18") }
         val FlashAuto by lazy { icon("flashauto", false, "M11 2 2 14h8l-1 8 8-10h-8z", "M17 14l2.5-6 2.5 6M18 12.5h3") }
+        val Card by lazy { icon("card", false, "M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM6 15l3-3.5 2.5 2.5 2-2 3 3") }
+        val Star by lazy { icon("star", false, "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z") }
+        val Apps by lazy { icon("apps", false, "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z") }
+        val ChevronRight by lazy { icon("chev", true, "M9 6l6 6-6 6") }
         val Today by lazy { icon("today", false, "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18") }
     }
     object AutoMirrored {

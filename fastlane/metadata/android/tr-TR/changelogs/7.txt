@@ -1,0 +1,1 @@
+Yeni: anı kartı paylaş, damga stilini seç (tarih + yer, yalnızca tarih veya minimal; üst veya alt; kendi etiketin), değerlendirme ve geri bildirim, diğer Wiz uygulamaları ve net bir "Henüz konum yok" notu. Boştayken daha hafif.

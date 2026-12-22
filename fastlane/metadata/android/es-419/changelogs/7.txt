@@ -1,0 +1,1 @@
+Novedades: comparte una tarjeta de recuerdo, elige el estilo del sello (fecha + lugar, solo fecha o mínimo; arriba o abajo; tu etiqueta), valorar y comentarios, más apps Wiz y un aviso claro "Aún sin ubicación". Más ligera en reposo.

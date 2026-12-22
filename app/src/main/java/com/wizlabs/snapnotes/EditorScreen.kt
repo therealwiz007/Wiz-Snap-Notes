@@ -174,7 +174,7 @@ fun EditorScreen(
                 ?: Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { buffers[next] = it }
             val c = Canvas(buf)
             c.drawBitmap(b, 0f, 0f, null)
-            Stamp.draw(c, b.width, b.height, header.ifBlank { addHeaderText }, body.text, timeMs, seq, stampSpot)
+            Stamp.draw(c, b.width, b.height, header.ifBlank { addHeaderText }, body.text, timeMs, seq, stampSpot, Prefs.stampStyle(context))
             buf
         }
         flip = next
@@ -314,7 +314,7 @@ fun EditorScreen(
                         Text(stringResource(R.string.line_header), color = WizMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     }
                 }
-                LocationSwitch(stampLoc, locating, stampSpot, locNote, ::setStampLoc)
+                LocationSwitch(stampLoc, locating, stampSpot, locNote, ::setStampLoc, noLocation = stampLoc && !locating && spot == null && locNote != null)
                 if (recentHeaders.isNotEmpty() && visit == null) {
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp),
@@ -463,7 +463,7 @@ fun EditorScreen(
 
 /** "Stamp location" switch under the header, with what will be printed (or why nothing will). */
 @Composable
-private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: String?, onChange: (Boolean) -> Unit) {
+private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: String?, onChange: (Boolean) -> Unit, noLocation: Boolean = false) {
     Column(
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp))
             .background(if (on) WizAccent.copy(alpha = .10f) else WizPanel).padding(horizontal = 12.dp)
@@ -480,6 +480,16 @@ private fun LocationSwitch(on: Boolean, locating: Boolean, spot: Spot?, note: St
             },
             icon = Icons.Filled.LocationOn
         )
+        // Honest status: the switch is on but the phone gave no fix, so the stamp will carry no place.
+        if (noLocation) {
+            Surface(
+                shape = RoundedCornerShape(50), color = WizMuted.copy(alpha = .14f),
+                border = BorderStroke(1.dp, WizMuted.copy(alpha = .4f)),
+                modifier = Modifier.padding(start = 48.dp, bottom = 10.dp)
+            ) {
+                Text(stringResource(R.string.loc_chip_none), color = WizText, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
+            }
+        }
     }
 }
 

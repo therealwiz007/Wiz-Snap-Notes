@@ -7,7 +7,7 @@ date and time across the top, the notes across the bottom. The stamped photo is 
 `Pictures/Wiz Snap Notes` and to the app's own searchable gallery. Add recipients and tap **Save & Mail**: your
 mail app opens with the recipients, subject, body and photo filled in.
 
-- Package: `com.wizlabs.snapnotes` · launcher name **Snap Notes** · version **2.0.0 (6)**
+- Package: `com.wizlabs.snapnotes` · launcher name **Snap Notes** · version **2.1.0 (7)**
 - Kotlin + Jetpack Compose, CameraX, plain SQLite with an FTS4 full-text index. minSdk 29, targetSdk 36.
 - INTERNET is used for the optional Google Drive backup and for update checks through Google Play. No account is needed.
   The app is ads-ready but ad-SDK-free: no ads are shown in this version; ads by Google AdMob may come later.
@@ -31,6 +31,15 @@ mail app opens with the recipients, subject, body and photo filled in.
 - Play in-app update prompt (flexible, always dismissible) via the shared `wiz-update` module.
 
 ## Changelog
+
+### 2.1.0 (7) - 2026-12-23
+- **Stamp style**: Date + place, Date only or Minimal; header block on top or bottom; optional own label (About > Stamp style). Default = the 2.0.0 look. Applies to new photos and the share card.
+- **Share a memory card**: a small card with Memo, the visit header and date, "Made with Wiz Snap Notes" and a referrer-tagged Play link. Never contains the photo or notes; place only if switched on.
+- Rate / Send feedback / More Wiz apps rows (About); Play in-app rating prompt after real saves (daily-use tier N = 5).
+- "No location yet" chip when Stamp location is on but the phone gives no fix.
+- Contact email is now valvetecho77@gmail.com; `WizEdgeToEdge` replaces `enableEdgeToEdge()` (Play edge-to-edge findings).
+- Memo settles to a still frame 20 s after the last touch (idle CPU).
+
 
 ### 2.0.0 (6) - 2026-11-29
 - New "Sunset Film" design, light and dark, Outfit font, own icon set (material-icons-extended removed).

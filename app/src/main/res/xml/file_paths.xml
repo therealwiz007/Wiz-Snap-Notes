@@ -1,3 +1,4 @@
 <paths>
     <files-path name="notes" path="notes/" />
+    <cache-path name="share" path="share/" />
 </paths>

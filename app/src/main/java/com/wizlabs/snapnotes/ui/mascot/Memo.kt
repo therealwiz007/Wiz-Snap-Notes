@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -22,6 +23,9 @@ import com.wizlabs.snapnotes.engine.MemoBrain
 import com.wizlabs.snapnotes.engine.Reaction
 import kotlinx.coroutines.delay
 import kotlin.random.Random
+
+/** Memo's idle loop runs this long after the last touch, then holds a still frame. */
+private const val MEMO_SETTLE_NS = 20_000_000_000L
 
 /** Frame-by-frame state of one Memo. Plain fields, mutated only from the single animation loop. */
 private class MemoState {
@@ -106,7 +110,10 @@ fun Memo(
     st.base = emotion
     val dark = MemoryTheme.palette.dark
     LaunchedEffect(reactionKey) { if (reaction != null && reactionKey != 0) st.react(reaction, System.nanoTime()) }
-    LaunchedEffect(allowed) {
+    // Settles to a still frame 20 s after the last touch / reaction / emotion change (idle CPU), wakes on any of them.
+    val wake = remember { mutableIntStateOf(0) }
+    val touches = MotionIdle.touches
+    LaunchedEffect(allowed, touches, reactionKey, emotion, wake.intValue) {
         if (!allowed) {
             // Still frame of the current emotion.
             st.ov.reset(); st.action = Action.NONE
@@ -114,10 +121,13 @@ fun Memo(
             return@LaunchedEffect
         }
         st.lastNow = 0L
-        while (true) {
+        val start = System.nanoTime()
+        while (System.nanoTime() - start < MEMO_SETTLE_NS || st.action != Action.NONE) {
             withFrameNanos { now -> st.update(now, glance); clock.floatValue = st.t + 1e-4f * (now % 7) }
             delay(70) // about 12 fps including the vsync wait (contract: 12-15 fps)
         }
+        // Settled: one last still frame (eyes open, no overlay) until something wakes Memo.
+        st.ov.reset(); st.blinkAt = -1L; clock.floatValue += 1e-3f
     }
     val tap = remember { MutableInteractionSource() }
     Box(
@@ -127,6 +137,7 @@ fun Memo(
             .clipToBounds()
             .clickable(interactionSource = tap, indication = null) {
                 tick.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                wake.intValue++
                 if (allowed) st.react(MemoBrain.tap(st.taps++), System.nanoTime())
                 onTap?.invoke()
             }

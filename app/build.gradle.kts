@@ -12,8 +12,8 @@ android {
         applicationId = "com.wizlabs.snapnotes"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.0.0"
+        versionCode = 7
+        versionName = "2.1.0"
         // Ship only the 12 app languages (drops dozens of unused library translations).
         resourceConfigurations += listOf("en", "hi", "es", "pt-rBR", "in", "ar", "ru", "tr", "vi", "fr", "de", "bn")
     }
