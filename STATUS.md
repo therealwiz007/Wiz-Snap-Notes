@@ -95,3 +95,10 @@ All text pairs are ≥ 4.5:1 (`bad` light is 4.52); the pin colour (3.33) is dec
 - Idle CPU ≤ 3% and Home jank < 5% were not met on the emulator (numbers above).
 - Date filters, Share, Delete, Mail all, "+ Snap", predictive back, QS tile click, camera timing: NOT TESTED.
 - Draft machine translations (11 UI locales and 13 listing locales) are not native-reviewed.
+
+## KPIs 2026-12-22 (Haiku pull)
+
+| Date | Production (live) | Alpha / closed | Review / publishing | Installs 28 d (card) | Device acq. 28 d | Conversion 90 d | Avg rating | Crash | ANR | Vitals recs | Gaps |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-22 | none (inactive; 8 of 12 testers opted in) | version not read | not read | n/a | n/a | n/a | n/a | n/a | n/a | no data | |
+
