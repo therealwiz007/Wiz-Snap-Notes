@@ -65,6 +65,9 @@ sealed interface Screen {
     /** One visit: every snap taken under the same header in one go. */
     data class Detail(val visitId: Long) : Screen { override val depth = 1 }
     data object About : Screen { override val depth = 1 }
+    data object StampStyleSettings : Screen { override val depth = 2 }
+    data object Family : Screen { override val depth = 2 }
+    data object Privacy : Screen { override val depth = 2 }
     data object Backup : Screen { override val depth = 1 }
 }
 
@@ -131,7 +134,11 @@ private fun App(cameraRequest: Int) {
         if (notes.isNotEmpty()) Mailer.mail(context, notes)
     }
     // Back from a camera opened for another snap returns to that visit, not Home.
-    val backTo: Screen = (screen as? Screen.Camera)?.visit?.let { Screen.Detail(it.visitId) } ?: Screen.Home
+    val backTo: Screen = when (val cur = screen) {
+        is Screen.Camera -> cur.visit?.let { Screen.Detail(it.visitId) } ?: Screen.Home
+        Screen.StampStyleSettings, Screen.Family, Screen.Privacy -> Screen.About
+        else -> Screen.Home
+    }
 
     WizBackHandler(screen.toString(), enabled = screen != Screen.Home && screen !is Screen.Editor) { screen = backTo }
     val peek = LocalBackPeek.current
@@ -167,6 +174,7 @@ private fun App(cameraRequest: Int) {
                 onCancel = { screen = Screen.Camera(s.visit) },
                 onSaved = { note, action, loc, seq ->
                     DriveBackup.sync(context)
+                    SaveMoment.report(context.findActivity(), scope, ask = action == SaveAction.SAVE)
                     screen = if (action == SaveAction.MORE) {
                         Screen.Camera(VisitDraft(note.visitId, note.header, note.emails, loc, seq + 1))
                     } else Screen.Detail(note.visitId)
@@ -181,7 +189,15 @@ private fun App(cameraRequest: Int) {
                 onBack = { screen = Screen.Home },
                 onAddSnap = { screen = Screen.Camera(it) }
             )
-            Screen.About -> AboutScreen(onBack = { screen = Screen.Home })
+            Screen.About -> AboutScreen(
+                onBack = { screen = Screen.Home },
+                onStamp = { screen = Screen.StampStyleSettings },
+                onFamily = { screen = Screen.Family },
+                onPrivacy = { screen = Screen.Privacy }
+            )
+            Screen.StampStyleSettings -> StampStyleScreen(onBack = { screen = Screen.About })
+            Screen.Family -> MoreWizAppsScreen(onBack = { screen = Screen.About })
+            Screen.Privacy -> PrivacyScreen(onBack = { screen = Screen.About })
             Screen.Backup -> BackupScreen(onBack = { screen = Screen.Home })
         }
       }
@@ -205,48 +221,26 @@ internal fun createWizUpdate(activity: android.app.Activity): com.wizlabs.update
     override fun restartNote(): String? = null
 }, BuildConfig.DEBUG)
 
-@Composable
-private fun AboutScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val version = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
-    }
-    val bg = WizNavy.toArgb()
-    Column(Modifier.fillMaxSize().background(WizNavy).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
-            Spacer(Modifier.width(12.dp))
-            Memo(com.wizlabs.snapnotes.engine.Emotion.HAPPY, 64.dp)
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = WizAccent)) { append("Wiz") }
-                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)) { append(" Snap Notes") }
-                    },
-                    color = WizText, style = MaterialTheme.typography.titleLarge
-                )
-                Text(stringResource(R.string.about_version, version), color = WizMuted, style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.about_languages), color = WizMuted, style = MaterialTheme.typography.bodySmall)
-            }
+/** Rating prompt (PLAN section 10, daily-use tier N = 5): the success moment is "a note was saved". Play decides whether the sheet shows. */
+internal object SaveMoment {
+    const val MIN_EVENTS = 5
+    const val MIN_ACTIVE_DAYS = 3
+
+    /** Counts the save; asks ~600 ms later only after a plain Save (never while a mail app or the next snap is opening). */
+    fun report(activity: android.app.Activity?, scope: kotlinx.coroutines.CoroutineScope, ask: Boolean) {
+        val a = activity ?: return
+        com.wizlabs.update.WizReview.event(a, "saved")
+        if (!ask) return
+        scope.launch {
+            kotlinx.coroutines.delay(600)
+            com.wizlabs.update.WizReview.maybeAsk(a, MIN_EVENTS, MIN_ACTIVE_DAYS, com.wizlabs.update.WizUpdate.wasShownThisProcess())
         }
-        // The bundled privacy policy (same file as the website copy). No network is used to show it.
-        AndroidView(
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    setBackgroundColor(bg)
-                    settings.javaScriptEnabled = false
-                    settings.allowFileAccess = false
-                    loadUrl("file:///android_asset/privacy-policy.html")
-                }
-            },
-            modifier = Modifier.weight(1f).fillMaxWidth()
-        )
-        // Ad slots (off in this build): a banner at the end of About, below the policy.
-        AdsSetup.BannerSlot(AdsSetup.ABOUT, Modifier.navigationBarsPadding())
-        Spacer(Modifier.navigationBarsPadding())
     }
+}
+
+/** The Activity behind a Compose context (null in previews). */
+internal fun android.content.Context.findActivity(): android.app.Activity? {
+    var c: android.content.Context = this
+    while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }
+    return null
 }

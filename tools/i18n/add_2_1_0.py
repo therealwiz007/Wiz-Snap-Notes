@@ -1,0 +1,71 @@
+# Adds the 2.1.0 strings to every locale (hand-written, machine translation, not native-reviewed). Idempotent.
+import re, sys, pathlib
+RES = pathlib.Path(__file__).resolve().parents[2] / "app/src/main/res"
+KEYS = ["rate_app","send_feedback","send_feedback_sub","feedback_copied","more_wiz_apps","more_wiz_sub","open_play","privacy_policy","privacy_sub",
+"fam_photofit","fam_gpscam","fam_pdf","fam_bill","fam_fuel","fam_dip","fam_mock","set_look","set_about","stamp_style","stamp_style_sub","stamp_template",
+"stamp_t_full","stamp_t_date","stamp_t_min","stamp_position","stamp_top","stamp_bottom","stamp_label","stamp_label_hint","stamp_note","stamp_demo_header",
+"stamp_demo_notes","stamp_preview_cd","card_title","card_note","card_sub","card_show_place","not_now","loc_chip_none"]
+T = {
+"values": ["Rate Snap Notes","Send feedback","Opens your mail app","No mail app found. Address copied: %1$s","More Wiz apps","Other free tools from Wiz Labs","Open","Privacy policy","What stays on your phone",
+"Exam photos and signatures, sized right","Photos stamped with place and time","Scan, merge and shrink PDFs","Bills, receipts and warranties in one place","Fuel density at 15°C, instant","Dip charts for fuel tanks, offline","Private GPS testing for developers","Look","About","Stamp style","How the stamp looks on new photos","Style",
+"Date + place","Date only","Minimal","Position","Top","Bottom","Custom label (optional)","e.g. Trip 2027","Applies to new photos and the memory card. Photos you already saved stay as they are.","Weekend at the lake",
+"Parking: level 2, row C","Preview of the stamp on a sample picture","Share a memory card","A small card with Memo and the Play link. Your photo and notes are never in it.","Made with Wiz Snap Notes","Show place on card","Not now","No location yet"],
+"values-hi": ["Snap Notes को रेट करें","फ़ीडबैक भेजें","आपका मेल ऐप खुलेगा","कोई मेल ऐप नहीं मिला। पता कॉपी हो गया: %1$s","और Wiz ऐप्स","Wiz Labs के दूसरे मुफ़्त टूल","खोलें","प्राइवेसी पॉलिसी","क्या आपके फ़ोन में ही रहता है",
+"परीक्षा की फोटो और हस्ताक्षर, सही साइज़ में","जगह और समय के साथ फोटो","PDF स्कैन करें, जोड़ें और छोटा करें","बिल, रसीदें और वारंटी एक जगह","15°C पर फ़्यूल डेंसिटी, तुरंत","फ़्यूल टैंक के डिप चार्ट, ऑफ़लाइन","डेवलपर्स के लिए प्राइवेट GPS टेस्टिंग","लुक","जानकारी","स्टैम्प स्टाइल","नई फोटो पर स्टैम्प कैसा दिखे","स्टाइल",
+"तारीख + जगह","सिर्फ़ तारीख","सादा","स्थान","ऊपर","नीचे","अपना लेबल (वैकल्पिक)","जैसे ट्रिप 2027","नई फोटो और मेमोरी कार्ड पर लागू होता है। पहले से सेव की गई फोटो वैसी ही रहती हैं।","झील पर वीकेंड",
+"पार्किंग: लेवल 2, पंक्ति C","नमूना तस्वीर पर स्टैम्प का पूर्वावलोकन","मेमोरी कार्ड शेयर करें","Memo और Play लिंक वाला छोटा कार्ड। आपकी फोटो और नोट्स इसमें कभी नहीं होते।","Wiz Snap Notes से बनाया","कार्ड पर जगह दिखाएँ","अभी नहीं","अभी लोकेशन नहीं मिली"],
+"values-es": ["Valorar Snap Notes","Enviar comentarios","Abre tu app de correo","No hay app de correo. Dirección copiada: %1$s","Más apps Wiz","Otras herramientas gratis de Wiz Labs","Abrir","Política de privacidad","Qué se queda en tu teléfono",
+"Fotos y firmas para exámenes, al tamaño justo","Fotos con lugar y hora","Escanea, une y reduce PDF","Facturas, recibos y garantías en un solo lugar","Densidad de combustible a 15°C, al instante","Tablas de varillaje para tanques, sin conexión","Pruebas GPS privadas para desarrolladores","Aspecto","Acerca de","Estilo del sello","Cómo se ve el sello en las fotos nuevas","Estilo",
+"Fecha + lugar","Solo fecha","Mínimo","Posición","Arriba","Abajo","Etiqueta propia (opcional)","p. ej. Viaje 2027","Se aplica a las fotos nuevas y a la tarjeta de recuerdo. Las fotos ya guardadas no cambian.","Fin de semana en el lago",
+"Aparcamiento: nivel 2, fila C","Vista previa del sello en una imagen de ejemplo","Compartir una tarjeta de recuerdo","Una tarjeta pequeña con Memo y el enlace de Play. Tu foto y tus notas nunca van en ella.","Hecho con Wiz Snap Notes","Mostrar el lugar en la tarjeta","Ahora no","Aún sin ubicación"],
+"values-pt-rBR": ["Avaliar o Snap Notes","Enviar feedback","Abre seu app de e-mail","Nenhum app de e-mail. Endereço copiado: %1$s","Mais apps Wiz","Outras ferramentas grátis da Wiz Labs","Abrir","Política de privacidade","O que fica no seu celular",
+"Fotos e assinaturas para provas, no tamanho certo","Fotos com local e hora","Digitalize, una e reduza PDFs","Contas, recibos e garantias em um só lugar","Densidade de combustível a 15°C, na hora","Tabelas de régua para tanques, offline","Testes de GPS privados para desenvolvedores","Aparência","Sobre","Estilo do carimbo","Como o carimbo aparece nas fotos novas","Estilo",
+"Data + local","Só data","Mínimo","Posição","Topo","Rodapé","Rótulo próprio (opcional)","ex.: Viagem 2027","Vale para fotos novas e para o cartão de memória. Fotos já salvas continuam como estão.","Fim de semana no lago",
+"Estacionamento: nível 2, fila C","Prévia do carimbo em uma imagem de exemplo","Compartilhar um cartão de memória","Um cartão pequeno com o Memo e o link do Play. Sua foto e suas notas nunca vão nele.","Feito com o Wiz Snap Notes","Mostrar o local no cartão","Agora não","Ainda sem localização"],
+"values-in": ["Beri nilai Snap Notes","Kirim masukan","Membuka aplikasi email Anda","Aplikasi email tidak ditemukan. Alamat disalin: %1$s","Aplikasi Wiz lainnya","Alat gratis lain dari Wiz Labs","Buka","Kebijakan privasi","Apa yang tetap di ponsel Anda",
+"Foto dan tanda tangan ujian, ukuran pas","Foto dengan cap lokasi dan waktu","Pindai, gabung, dan kecilkan PDF","Tagihan, struk, dan garansi di satu tempat","Densitas BBM pada 15°C, instan","Tabel celup tangki BBM, offline","Uji GPS pribadi untuk pengembang","Tampilan","Tentang","Gaya cap","Tampilan cap pada foto baru","Gaya",
+"Tanggal + lokasi","Tanggal saja","Minimal","Posisi","Atas","Bawah","Label sendiri (opsional)","mis. Liburan 2027","Berlaku untuk foto baru dan kartu kenangan. Foto yang sudah disimpan tidak berubah.","Akhir pekan di danau",
+"Parkir: lantai 2, baris C","Pratinjau cap pada gambar contoh","Bagikan kartu kenangan","Kartu kecil dengan Memo dan tautan Play. Foto dan catatan Anda tidak pernah ada di dalamnya.","Dibuat dengan Wiz Snap Notes","Tampilkan lokasi di kartu","Nanti saja","Belum ada lokasi"],
+"values-ar": ["قيّم Snap Notes","أرسل ملاحظاتك","يفتح تطبيق البريد لديك","لا يوجد تطبيق بريد. تم نسخ العنوان: %1$s","المزيد من تطبيقات Wiz","أدوات مجانية أخرى من Wiz Labs","فتح","سياسة الخصوصية","ما يبقى على هاتفك",
+"صور وتواقيع الامتحانات بالمقاس الصحيح","صور بختم المكان والوقت","امسح ملفات PDF وادمجها وصغّرها","الفواتير والإيصالات والضمانات في مكان واحد","كثافة الوقود عند 15°م فورًا","جداول قياس خزانات الوقود بدون إنترنت","اختبار GPS خاص للمطورين","المظهر","حول","نمط الختم","شكل الختم على الصور الجديدة","النمط",
+"التاريخ + المكان","التاريخ فقط","بسيط","الموضع","أعلى","أسفل","تسمية خاصة (اختياري)","مثل رحلة 2027","يُطبَّق على الصور الجديدة وبطاقة الذكرى. الصور المحفوظة سابقًا تبقى كما هي.","عطلة نهاية الأسبوع عند البحيرة",
+"موقف السيارات: الطابق 2، الصف C","معاينة الختم على صورة نموذجية","شارك بطاقة ذكرى","بطاقة صغيرة فيها Memo ورابط Play. صورتك وملاحظاتك لا تكون فيها أبدًا.","صُنع بواسطة Wiz Snap Notes","إظهار المكان على البطاقة","ليس الآن","لا يوجد موقع بعد"],
+"values-ru": ["Оценить Snap Notes","Отправить отзыв","Откроется почтовое приложение","Почтовое приложение не найдено. Адрес скопирован: %1$s","Другие приложения Wiz","Другие бесплатные инструменты Wiz Labs","Открыть","Политика конфиденциальности","Что остаётся на телефоне",
+"Фото и подписи для экзаменов нужного размера","Фото с местом и временем","Сканируйте, объединяйте и сжимайте PDF","Счета, чеки и гарантии в одном месте","Плотность топлива при 15°C мгновенно","Калибровочные таблицы баков, офлайн","Приватная проверка GPS для разработчиков","Вид","О приложении","Стиль штампа","Как штамп выглядит на новых фото","Стиль",
+"Дата + место","Только дата","Минимальный","Положение","Сверху","Снизу","Своя подпись (необязательно)","напр. Поездка 2027","Действует для новых фото и карточки воспоминания. Уже сохранённые фото не меняются.","Выходные на озере",
+"Парковка: уровень 2, ряд C","Предпросмотр штампа на примере","Поделиться карточкой воспоминания","Небольшая карточка с Memo и ссылкой на Play. Вашего фото и заметок в ней никогда нет.","Сделано в Wiz Snap Notes","Показать место на карточке","Не сейчас","Местоположения пока нет"],
+"values-tr": ["Snap Notes'u değerlendir","Geri bildirim gönder","E-posta uygulamanızı açar","E-posta uygulaması bulunamadı. Adres kopyalandı: %1$s","Diğer Wiz uygulamaları","Wiz Labs'ın diğer ücretsiz araçları","Aç","Gizlilik politikası","Telefonunuzda neler kalır",
+"Sınav fotoğrafı ve imzası, doğru boyutta","Yer ve saat damgalı fotoğraflar","PDF tara, birleştir ve küçült","Faturalar, fişler ve garantiler tek yerde","15°C'de yakıt yoğunluğu, anında","Yakıt tankları için çubuk tabloları, çevrimdışı","Geliştiriciler için özel GPS testi","Görünüm","Hakkında","Damga stili","Damganın yeni fotoğraflarda görünümü","Stil",
+"Tarih + yer","Yalnızca tarih","Minimal","Konum","Üst","Alt","Özel etiket (isteğe bağlı)","örn. Gezi 2027","Yeni fotoğraflara ve anı kartına uygulanır. Önceden kaydedilen fotoğraflar aynı kalır.","Gölde hafta sonu",
+"Otopark: kat 2, sıra C","Örnek resimde damga önizlemesi","Anı kartı paylaş","Memo ve Play bağlantısı olan küçük bir kart. Fotoğrafınız ve notlarınız asla içinde olmaz.","Wiz Snap Notes ile yapıldı","Kartta yeri göster","Şimdi değil","Henüz konum yok"],
+"values-vi": ["Đánh giá Snap Notes","Gửi phản hồi","Mở ứng dụng thư của bạn","Không có ứng dụng thư. Đã sao chép địa chỉ: %1$s","Thêm ứng dụng Wiz","Công cụ miễn phí khác từ Wiz Labs","Mở","Chính sách quyền riêng tư","Những gì ở lại trên điện thoại",
+"Ảnh và chữ ký thi, đúng kích thước","Ảnh có dấu địa điểm và giờ","Quét, gộp và thu nhỏ PDF","Hóa đơn, biên lai và bảo hành ở một nơi","Tỷ trọng nhiên liệu ở 15°C, tức thì","Bảng đo bồn nhiên liệu, ngoại tuyến","Thử GPS riêng tư cho nhà phát triển","Giao diện","Giới thiệu","Kiểu dấu","Dấu hiển thị thế nào trên ảnh mới","Kiểu",
+"Ngày + nơi","Chỉ ngày","Tối giản","Vị trí","Trên","Dưới","Nhãn riêng (tùy chọn)","vd. Chuyến đi 2027","Áp dụng cho ảnh mới và thẻ kỷ niệm. Ảnh đã lưu giữ nguyên.","Cuối tuần bên hồ",
+"Bãi đỗ xe: tầng 2, hàng C","Xem trước dấu trên ảnh mẫu","Chia sẻ thẻ kỷ niệm","Một thẻ nhỏ có Memo và liên kết Play. Ảnh và ghi chú của bạn không bao giờ có trong đó.","Tạo bằng Wiz Snap Notes","Hiện địa điểm trên thẻ","Để sau","Chưa có vị trí"],
+"values-fr": ["Noter Snap Notes","Envoyer un commentaire","Ouvre votre application e-mail","Aucune application e-mail. Adresse copiée : %1$s","Plus d'apps Wiz","D'autres outils gratuits de Wiz Labs","Ouvrir","Politique de confidentialité","Ce qui reste sur votre téléphone",
+"Photos et signatures d'examen, à la bonne taille","Photos avec lieu et heure","Scannez, fusionnez et réduisez vos PDF","Factures, reçus et garanties au même endroit","Densité du carburant à 15°C, instantanée","Barèmes de jaugeage de cuves, hors ligne","Tests GPS privés pour développeurs","Apparence","À propos","Style du tampon","Aspect du tampon sur les nouvelles photos","Style",
+"Date + lieu","Date seule","Minimal","Position","Haut","Bas","Étiquette perso (facultatif)","ex. Voyage 2027","S'applique aux nouvelles photos et à la carte souvenir. Les photos déjà enregistrées ne changent pas.","Week-end au lac",
+"Parking : niveau 2, rangée C","Aperçu du tampon sur une image d'exemple","Partager une carte souvenir","Une petite carte avec Memo et le lien Play. Votre photo et vos notes n'y figurent jamais.","Créé avec Wiz Snap Notes","Afficher le lieu sur la carte","Plus tard","Pas encore de position"],
+"values-de": ["Snap Notes bewerten","Feedback senden","Öffnet Ihre Mail-App","Keine Mail-App gefunden. Adresse kopiert: %1$s","Weitere Wiz-Apps","Weitere kostenlose Tools von Wiz Labs","Öffnen","Datenschutzerklärung","Was auf Ihrem Handy bleibt",
+"Prüfungsfotos und Unterschriften in der richtigen Größe","Fotos mit Ort und Uhrzeit","PDFs scannen, zusammenfügen und verkleinern","Rechnungen, Belege und Garantien an einem Ort","Kraftstoffdichte bei 15°C, sofort","Peiltabellen für Tanks, offline","Private GPS-Tests für Entwickler","Aussehen","Info","Stempelstil","So sieht der Stempel auf neuen Fotos aus","Stil",
+"Datum + Ort","Nur Datum","Minimal","Position","Oben","Unten","Eigenes Label (optional)","z. B. Reise 2027","Gilt für neue Fotos und die Erinnerungskarte. Bereits gespeicherte Fotos bleiben unverändert.","Wochenende am See",
+"Parkplatz: Ebene 2, Reihe C","Vorschau des Stempels auf einem Beispielbild","Erinnerungskarte teilen","Eine kleine Karte mit Memo und dem Play-Link. Ihr Foto und Ihre Notizen sind nie darauf.","Erstellt mit Wiz Snap Notes","Ort auf der Karte zeigen","Nicht jetzt","Noch kein Standort"],
+"values-bn": ["Snap Notes রেট করুন","মতামত পাঠান","আপনার মেইল অ্যাপ খুলবে","কোনো মেইল অ্যাপ পাওয়া যায়নি। ঠিকানা কপি হয়েছে: %1$s","আরও Wiz অ্যাপ","Wiz Labs-এর আরও বিনামূল্যের টুল","খুলুন","গোপনীয়তা নীতি","ফোনে কী থাকে",
+"পরীক্ষার ছবি ও সই, ঠিক মাপে","জায়গা ও সময়সহ ছবি","PDF স্ক্যান, জোড়া ও ছোট করুন","বিল, রসিদ ও ওয়ারেন্টি এক জায়গায়","১৫°C-এ জ্বালানির ঘনত্ব, তাৎক্ষণিক","জ্বালানি ট্যাংকের ডিপ চার্ট, অফলাইন","ডেভেলপারদের জন্য ব্যক্তিগত GPS পরীক্ষা","চেহারা","পরিচিতি","স্ট্যাম্প স্টাইল","নতুন ছবিতে স্ট্যাম্প দেখতে কেমন হবে","স্টাইল",
+"তারিখ + জায়গা","শুধু তারিখ","সাদামাটা","অবস্থান","উপরে","নিচে","নিজের লেবেল (ঐচ্ছিক)","যেমন ভ্রমণ ২০২৭","নতুন ছবি ও স্মৃতি কার্ডে প্রযোজ্য। আগে সেভ করা ছবি যেমন আছে তেমনই থাকবে।","হ্রদে সপ্তাহান্ত",
+"পার্কিং: লেভেল ২, সারি C","নমুনা ছবিতে স্ট্যাম্পের প্রিভিউ","স্মৃতি কার্ড শেয়ার করুন","Memo ও Play লিঙ্কসহ ছোট একটি কার্ড। আপনার ছবি ও নোট এতে কখনও থাকে না।","Wiz Snap Notes দিয়ে তৈরি","কার্ডে জায়গা দেখান","এখন নয়","এখনও লোকেশন নেই"],
+}
+for d, vals in T.items():
+    assert len(vals) == len(KEYS), (d, len(vals), len(KEYS))
+    f = RES / d / "strings.xml"
+    s = f.read_text(encoding="utf-8")
+    add = ""
+    for k, v in zip(KEYS, vals):
+        if f'name="{k}"' in s: continue
+        v = v.replace("&", "&amp;").replace("<", "&lt;").replace("'", "\\'")
+        add += f'    <string name="{k}">{v}</string>\n'
+    if add:
+        i = s.rindex("</resources>")
+        s = s[:i] + add + s[i:]
+        f.write_text(s, encoding="utf-8")
+    print(d, "ok", add.count("<string"))

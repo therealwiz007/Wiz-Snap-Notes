@@ -99,7 +99,7 @@ object PhotoPipeline {
 
         val bmp = loadUpright(raw, FULL_SIDE)
         try {
-            Stamp.draw(Canvas(bmp), bmp.width, bmp.height, header, body, timeMs, seq, spot)
+            Stamp.draw(Canvas(bmp), bmp.width, bmp.height, header, body, timeMs, seq, spot, Prefs.stampStyle(context))
             FileOutputStream(full).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             val s = THUMB_SIDE.toFloat() / maxOf(bmp.width, bmp.height)
             val small = Bitmap.createScaledBitmap(bmp, (bmp.width * s).toInt(), (bmp.height * s).toInt(), true)
