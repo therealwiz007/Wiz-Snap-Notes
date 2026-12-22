@@ -1,0 +1,1 @@
+Neu: Erinnerungskarte teilen, Stempelstil wählen (Datum + Ort, nur Datum oder minimal; oben oder unten; eigenes Label), Bewerten und Feedback, weitere Wiz-Apps und ein klarer Hinweis "Noch kein Standort". Leichter im Leerlauf.

@@ -286,6 +286,7 @@ fun StampStyleScreen(onBack: () -> Unit) {
                     Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(18.dp))
                 )
             } ?: Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f))
+            Spacer(Modifier.height(14.dp))
             SettingsCard {
                 OptionGroup(
                     stringResource(R.string.stamp_template),
